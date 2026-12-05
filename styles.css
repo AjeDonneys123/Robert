@@ -999,10 +999,284 @@ main > section {
 }
 
 /* ============================================================
-   TRIBUTE FORM SECTION
+   TRIBUTE WALL (MURO DE HOMENAJES) + ADD TRIBUTE FORM
    ============================================================ */
 .contribution-section {
-  background: radial-gradient(circle at 50% 100%, rgba(217, 176, 92, 0.07), transparent 60%);
+  background:
+    radial-gradient(ellipse 75% 45% at 50% 8%, rgba(217, 176, 92, 0.1), transparent 62%),
+    radial-gradient(circle at 50% 100%, rgba(13, 36, 28, 0.42), transparent 62%);
+}
+
+.tribute-wall-shell {
+  width: min(1160px, 100%);
+  margin: 0 auto 3.2rem;
+  padding: clamp(1.35rem, 3.5vw, 2.35rem);
+  background: linear-gradient(160deg, rgba(24, 19, 12, 0.96), rgba(9, 8, 5, 0.98));
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.78),
+    0 0 42px rgba(217, 176, 92, 0.08);
+}
+
+.wall-toolbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.2rem;
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.45rem;
+  border-bottom: 1px solid rgba(217, 176, 92, 0.25);
+}
+
+.wall-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.9rem;
+  border: 1px solid var(--gold-line-strong);
+  background: rgba(217, 176, 92, 0.1);
+  color: var(--gold-bright);
+  font-family: "Cinzel", serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.wall-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.wall-filter {
+  padding: 0.46rem 0.9rem;
+  border: 1px solid var(--gold-line);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--ivory-soft);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.wall-filter:hover {
+  border-color: var(--gold-line-strong);
+  color: var(--gold-bright);
+}
+
+.wall-filter.active {
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  border-color: var(--gold-bright);
+  color: #090704;
+  font-weight: 600;
+}
+
+.wall-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1.05rem;
+  border: 1px solid var(--gold-bright);
+  background: rgba(217, 176, 92, 0.12);
+  color: var(--gold-bright);
+  text-decoration: none;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.wall-jump-btn:hover {
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: #090704;
+  transform: translateY(-1px);
+}
+
+.wall-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.2rem;
+  align-items: start;
+}
+
+.wall-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 2.2rem 1rem;
+  text-align: center;
+  color: var(--ivory-soft);
+  font-size: 1rem;
+  font-weight: 300;
+  border: 1px dashed rgba(217, 176, 92, 0.28);
+  background: rgba(5, 4, 3, 0.45);
+}
+
+.tribute-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.2rem;
+  border: 1px solid rgba(217, 176, 92, 0.42);
+  background: linear-gradient(165deg, rgba(20, 16, 11, 0.96), rgba(8, 7, 5, 0.98));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+
+.tribute-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold-bright);
+}
+
+.tribute-card.is-new {
+  border-color: var(--gold-bright);
+  box-shadow:
+    0 0 0 1px rgba(248, 228, 166, 0.45),
+    0 0 32px rgba(217, 176, 92, 0.24),
+    0 18px 42px rgba(0, 0, 0, 0.65);
+}
+
+.tribute-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid rgba(217, 176, 92, 0.2);
+}
+
+.tribute-author-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tribute-author {
+  margin: 0;
+  font-family: "Cinzel", serif;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--gold-bright);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.tribute-date {
+  font-size: 0.74rem;
+  font-weight: 300;
+  color: var(--ivory-muted);
+  letter-spacing: 0.06em;
+}
+
+.tribute-type-pill {
+  flex: none;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--gold-line-strong);
+  background: rgba(217, 176, 92, 0.08);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.tribute-type-pill.is-red {
+  color: #f3888c;
+  border-color: rgba(224, 60, 66, 0.55);
+  background: rgba(184, 37, 43, 0.14);
+}
+
+.tribute-photo-frame {
+  width: 100%;
+  background: #050403;
+  border: 1px solid rgba(217, 176, 92, 0.28);
+  padding: 0.35rem;
+}
+
+.tribute-photo-frame img {
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.tribute-quote {
+  margin: 0;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.24rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ivory);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tribute-card.type-mensaje .tribute-quote::before {
+  content: "“";
+  font-size: 1.6rem;
+  line-height: 0;
+  margin-right: 0.2rem;
+  color: var(--gold);
+}
+
+.tribute-card.type-mensaje .tribute-quote::after {
+  content: "”";
+  font-size: 1.6rem;
+  line-height: 0;
+  margin-left: 0.15rem;
+  color: var(--gold);
+}
+
+.tribute-music-embed {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--gold-line);
+  background: #000;
+  overflow: hidden;
+}
+
+.tribute-music-embed.is-spotify {
+  aspect-ratio: auto;
+  height: 152px;
+}
+
+.tribute-music-embed iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.add-tribute-heading {
+  width: min(720px, 100%);
+  margin: 0 auto 1.4rem;
+  text-align: center;
+}
+
+.add-tribute-heading h3 {
+  margin: 0;
+  font-family: "Cinzel", serif;
+  font-size: clamp(1.35rem, 2.8vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.add-tribute-heading p {
+  margin: 0.55rem auto 0;
+  max-width: 52ch;
+  color: var(--ivory-soft);
+  font-size: 0.94rem;
+  font-weight: 300;
 }
 
 .form-shell {
@@ -1196,9 +1470,21 @@ select option {
   .playlist-grid {
     grid-template-columns: 1fr;
   }
+
+  .wall-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
+  .wall-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wall-toolbar {
+    justify-content: center;
+    text-align: center;
+  }
   .top-nav {
     padding: 0.65rem 0.9rem;
   }

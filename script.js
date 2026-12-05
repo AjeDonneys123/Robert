@@ -390,6 +390,251 @@ function setRsvpStatus(message, state = "") {
 }
 
 /* ============================================================
+   TRIBUTE WALL (MURO DE HOMENAJES EN VIVO)
+   ============================================================ */
+const LOCAL_TRIBUTES_KEY = "don_robert_tributes_v1";
+let allTributes = [];
+let activeWallFilter = "all";
+
+function readLocalTributes() {
+  try {
+    const raw = localStorage.getItem(LOCAL_TRIBUTES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalTribute(tribute) {
+  try {
+    const existing = readLocalTributes();
+    // Avoid exceeding localStorage quota with huge base64 strings
+    const storable = { ...tribute };
+    if (storable.photoUrl && storable.photoUrl.startsWith("data:") && storable.photoUrl.length > 260000) {
+      storable.photoUrl = "";
+    }
+    const next = [storable, ...existing].slice(0, 25);
+    localStorage.setItem(LOCAL_TRIBUTES_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function tributeFingerprint(item) {
+  return [
+    String(item.type || "").toLowerCase(),
+    String(item.name || "").trim().toLowerCase(),
+    String(item.message || "").trim().toLowerCase(),
+    String(item.musicUrl || "").trim().toLowerCase(),
+  ].join("|");
+}
+
+function mergeTributes(serverList, localList) {
+  const merged = [];
+  const seen = new Set();
+
+  for (const item of [...serverList, ...localList]) {
+    if (!item || !item.name) continue;
+    const msg = String(item.message || "");
+    if (msg.startsWith("[RSVP:")) continue;
+    const key = tributeFingerprint(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(item);
+  }
+
+  merged.sort((a, b) => {
+    const ta = a.date ? Date.parse(a.date) || 0 : 0;
+    const tb = b.date ? Date.parse(b.date) || 0 : 0;
+    return tb - ta;
+  });
+
+  return merged;
+}
+
+function formatTributeDate(isoDate) {
+  if (!isoDate) return "";
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat("es-EC", {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date);
+  } catch {
+    return "";
+  }
+}
+
+function createGuestMusicEmbed(url, title) {
+  const text = String(url || "").trim();
+  if (!text) return null;
+
+  const ytMatch = text.match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
+  if (ytMatch) {
+    const wrap = document.createElement("div");
+    wrap.className = "tribute-music-embed";
+    wrap.append(createYouTubeIframe(ytMatch[1], title || "Canción dedicada a Robert", false));
+    return wrap;
+  }
+
+  const spMatch = text.match(/open\.spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/);
+  if (spMatch) {
+    const wrap = document.createElement("div");
+    wrap.className = "tribute-music-embed is-spotify";
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://open.spotify.com/embed/${spMatch[1]}/${spMatch[2]}?theme=0`;
+    iframe.title = title || "Canción en Spotify";
+    iframe.loading = "lazy";
+    iframe.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+    wrap.append(iframe);
+    return wrap;
+  }
+
+  return null;
+}
+
+function renderTributeWall() {
+  const wall = document.querySelector("#tribute-wall");
+  const countBadge = document.querySelector("#tribute-count");
+  if (!wall) return;
+
+  const total = allTributes.length;
+  if (countBadge) {
+    countBadge.textContent =
+      total === 0
+        ? "Aún sin homenajes"
+        : total === 1
+          ? "1 homenaje publicado"
+          : `${total} homenajes publicados`;
+  }
+
+  const visible =
+    activeWallFilter === "all"
+      ? allTributes
+      : allTributes.filter((item) => item.type === activeWallFilter);
+
+  wall.innerHTML = "";
+
+  if (visible.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "wall-empty";
+    empty.textContent =
+      total === 0
+        ? "Sé el primero en dejar un mensaje, una foto o una canción para Robert justo aquí debajo ↓"
+        : "Todavía no hay homenajes en esta categoría. ¡Anímate a agregar el primero debajo ↓!";
+    wall.append(empty);
+    return;
+  }
+
+  const typeMeta = {
+    foto: { label: "♠ Foto", red: false },
+    musica: { label: "♥ Canción", red: true },
+    mensaje: { label: "♦ Mensaje", red: true },
+  };
+
+  visible.forEach((item) => {
+    const card = document.createElement("article");
+    card.className = `tribute-card type-${item.type || "mensaje"}${item.isNew ? " is-new" : ""}`;
+
+    const head = document.createElement("div");
+    head.className = "tribute-card-head";
+
+    const authorBlock = document.createElement("div");
+    authorBlock.className = "tribute-author-block";
+
+    const author = document.createElement("h4");
+    author.className = "tribute-author";
+    author.textContent = item.name;
+    authorBlock.append(author);
+
+    const formattedDate = formatTributeDate(item.date);
+    if (formattedDate) {
+      const dateEl = document.createElement("span");
+      dateEl.className = "tribute-date";
+      dateEl.textContent = formattedDate;
+      authorBlock.append(dateEl);
+    }
+
+    const meta = typeMeta[item.type] || typeMeta.mensaje;
+    const pill = document.createElement("span");
+    pill.className = `tribute-type-pill${meta.red ? " is-red" : ""}`;
+    pill.textContent = meta.label;
+
+    head.append(authorBlock, pill);
+    card.append(head);
+
+    if (item.photoUrl) {
+      const photoFrame = document.createElement("div");
+      photoFrame.className = "tribute-photo-frame";
+      const img = document.createElement("img");
+      img.src = item.photoUrl;
+      img.alt = `Recuerdo compartido por ${item.name}`;
+      img.loading = "lazy";
+      photoFrame.append(img);
+      card.append(photoFrame);
+    }
+
+    if (item.musicUrl) {
+      const embed = createGuestMusicEmbed(item.musicUrl, `Canción de ${item.name} para Robert`);
+      if (embed) card.append(embed);
+    }
+
+    if (item.message) {
+      const quote = document.createElement("p");
+      quote.className = "tribute-quote";
+      quote.textContent = item.message;
+      card.append(quote);
+    }
+
+    wall.append(card);
+  });
+}
+
+async function loadTributes() {
+  const localTributes = readLocalTributes();
+  if (localTributes.length > 0) {
+    allTributes = mergeTributes([], localTributes);
+    renderTributeWall();
+  }
+
+  if (!config.appsScriptUrl) {
+    renderTributeWall();
+    return;
+  }
+
+  try {
+    const res = await fetch(config.appsScriptUrl, { method: "GET", cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      const serverTributes = Array.isArray(data.tributes) ? data.tributes : [];
+      allTributes = mergeTributes(serverTributes, readLocalTributes());
+      renderTributeWall();
+      return;
+    }
+  } catch {
+    // Keep local fallback if network or script version doesn't return list yet
+  }
+
+  renderTributeWall();
+}
+
+function setupWallFilters() {
+  document.querySelectorAll(".wall-filter").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeWallFilter = btn.dataset.filter || "all";
+      document.querySelectorAll(".wall-filter").forEach((item) => {
+        item.classList.toggle("active", item === btn);
+      });
+      renderTributeWall();
+    });
+  });
+}
+
+/* ============================================================
    TRIBUTE FORM (PHOTO / SONG / MESSAGE -> GOOGLE DRIVE)
    ============================================================ */
 function setupTabs() {
@@ -454,7 +699,7 @@ if (tributeForm) {
     setStatus("");
 
     const data = new FormData(tributeForm);
-    const type = String(data.get("type") || "foto");
+    const type = String(data.get("type") || "mensaje");
     const name = String(data.get("name") || "").trim();
     const message = String(data.get("message") || "").trim();
     const musicUrl = String(data.get("musicUrl") || "").trim();
@@ -492,9 +737,10 @@ if (tributeForm) {
 
     const submitButton = tributeForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
-    submitButton.textContent = "Enviando…";
+    submitButton.textContent = "Publicando…";
 
     try {
+      const fileData = file ? await readFileAsBase64(file) : "";
       const payload = {
         type,
         name,
@@ -502,7 +748,7 @@ if (tributeForm) {
         musicUrl,
         fileName: file ? file.name : "",
         mimeType: file ? file.type : "",
-        fileData: file ? await readFileAsBase64(file) : "",
+        fileData,
       };
 
       await fetch(config.appsScriptUrl, {
@@ -512,15 +758,45 @@ if (tributeForm) {
         body: JSON.stringify(payload),
       });
 
+      const localPreviewUrl = file && fileData ? `data:${file.type};base64,${fileData}` : "";
+      const newTribute = {
+        id: `local-${Date.now()}`,
+        date: new Date().toISOString(),
+        type,
+        name,
+        message,
+        musicUrl,
+        photoUrl: localPreviewUrl,
+        isNew: true,
+      };
+
+      saveLocalTribute(newTribute);
+      allTributes = mergeTributes([newTribute], allTributes);
+      activeWallFilter = "all";
+      document.querySelectorAll(".wall-filter").forEach((item) => {
+        item.classList.toggle("active", item.dataset.filter === "all");
+      });
+      renderTributeWall();
+
       tributeForm.reset();
+      typeInput.value = type;
       const uploadTitle = document.querySelector(".upload-box strong");
       if (uploadTitle) uploadTitle.textContent = "Seleccionar imagen desde tu teléfono";
-      setStatus("¡Gracias! Tu recuerdo ya quedó guardado para Robert.", "success");
+      setStatus("¡Publicado! Tu homenaje ya aparece en el muro de arriba.", "success");
+
+      const wallSection = document.querySelector("#homenaje");
+      if (wallSection) {
+        wallSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      setTimeout(() => {
+        loadTributes();
+      }, 1800);
     } catch (error) {
       setStatus("No pudimos enviar el recuerdo. Inténtalo de nuevo en unos segundos.", "error");
     } finally {
       submitButton.disabled = false;
-      submitButton.textContent = "Enviar al álbum de Robert";
+      submitButton.textContent = "Publicar homenaje para Robert";
     }
   });
 }
@@ -529,3 +805,5 @@ initChampagneBubbles();
 renderContent();
 setupRsvp();
 setupTabs();
+setupWallFilters();
+loadTributes();
