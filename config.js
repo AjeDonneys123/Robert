@@ -24,5 +24,5 @@ window.DON_ROBERT_CONFIG = {
     { card: "K", suit: "♥", photo: "assets/memories/k.jpeg", stage: "La familia", song: "Amigo", artist: "Roberto Carlos", musicUrl: "https://www.youtube.com/watch?v=z9dMCQoEpfA" }
   ],
   playlist: [],
-  appsScriptUrl: ""
+  appsScriptUrl: "https://script.google.com/macros/s/AKfycbznHH703jOFxDKk3un8_eK_BpvMZtdgm6NBwynL7yEiQYlGeI0daXIMWttyNKvzPEOTrg/exec"
 };
