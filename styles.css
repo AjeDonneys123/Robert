@@ -772,22 +772,26 @@ main > section {
   box-shadow: 0 24px 52px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(248, 228, 166, 0.25);
 }
 
-.card-corner {
-  position: absolute;
-  top: 0.65rem;
-  left: 0.7rem;
-  z-index: 3;
+.card-top-bar {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 0.22rem 0.42rem;
-  background: rgba(5, 4, 3, 0.88);
-  border: 1px solid var(--gold-line-strong);
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.5rem 0.85rem;
+  background: linear-gradient(180deg, rgba(22, 17, 11, 0.98), rgba(10, 8, 5, 0.98));
+  border-bottom: 1px solid rgba(217, 176, 92, 0.28);
+}
+
+.card-corner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
   font-family: "Cinzel", serif;
   font-weight: 700;
   font-size: 0.95rem;
   line-height: 1;
   color: var(--gold-bright);
+  letter-spacing: 0.04em;
 }
 
 .card-corner.is-red {
@@ -795,27 +799,38 @@ main > section {
 }
 
 .card-corner span {
-  font-size: 0.82rem;
-  margin-top: 0.1rem;
+  font-size: 0.9rem;
+}
+
+.card-top-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(217, 176, 92, 0.45), rgba(248, 228, 166, 0.2), rgba(217, 176, 92, 0.45));
 }
 
 .memory-photo-wrap {
   aspect-ratio: 4 / 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
   overflow: hidden;
-  background: #0a0907;
+  background: radial-gradient(circle at center, #18130d 0%, #070604 100%);
   border-bottom: 1px solid rgba(217, 176, 92, 0.24);
 }
 
 .memory-photo {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 22%;
-  transition: transform 0.45s ease;
+  object-fit: contain;
+  object-position: center;
+  border: 1px solid rgba(217, 176, 92, 0.22);
+  background: #050403;
+  transition: border-color 0.25s ease;
 }
 
 .memory-card:hover .memory-photo {
-  transform: scale(1.04);
+  border-color: rgba(248, 228, 166, 0.55);
 }
 
 .memory-body {
@@ -1204,7 +1219,17 @@ select option {
 
   .memory-deck {
     grid-template-columns: 1fr;
-    width: min(420px, 100%);
+    width: min(440px, 100%);
+  }
+
+  .memory-photo-wrap {
+    aspect-ratio: auto;
+    padding: 0.45rem;
+  }
+
+  .memory-photo {
+    width: 100%;
+    height: auto;
   }
 
   .tabs {

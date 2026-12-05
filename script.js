@@ -230,10 +230,14 @@ function renderMemoryDeck() {
     const card = document.createElement("article");
     card.className = "memory-card";
 
-    const corner = document.createElement("div");
-    corner.className = `card-corner${isRed ? " is-red" : ""}`;
-    corner.setAttribute("aria-hidden", "true");
-    corner.innerHTML = `${memory.card}<span>${memory.suit}</span>`;
+    const topBar = document.createElement("div");
+    topBar.className = "card-top-bar";
+    topBar.setAttribute("aria-hidden", "true");
+    topBar.innerHTML = `
+      <span class="card-corner${isRed ? " is-red" : ""}">${memory.card}<span>${memory.suit}</span></span>
+      <span class="card-top-rule"></span>
+      <span class="card-corner${isRed ? " is-red" : ""}"><span>${memory.suit}</span>${memory.card}</span>
+    `;
 
     const photoWrap = document.createElement("div");
     photoWrap.className = "memory-photo-wrap";
@@ -279,7 +283,7 @@ function renderMemoryDeck() {
     });
 
     body.append(stage, songMeta, playBtn, playerSlot);
-    card.append(corner, photoWrap, body);
+    card.append(topBar, photoWrap, body);
     deck.append(card);
   });
 }
