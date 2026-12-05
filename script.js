@@ -129,7 +129,7 @@ function createYouTubeIframe(videoId, title, autoplay = false) {
    ============================================================ */
 function renderContent() {
   const event = config.event || {};
-  setText("#event-time", event.time || "20H00");
+  setText("#event-time", event.time || "18H00");
   setText("#dress-code", event.dressCode || "Formal");
 
   const dateEl = document.querySelector("#event-date");
