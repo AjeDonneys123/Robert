@@ -125,6 +125,45 @@ function createYouTubeIframe(videoId, title, autoplay = false) {
 }
 
 /* ============================================================
+   BACKGROUND MUSIC (STOPS WHEN ANOTHER PLAYER IS USED)
+   ============================================================ */
+function setupBackgroundMusic() {
+  const backgroundMusic = document.querySelector("#background-music");
+  if (!backgroundMusic) return;
+
+  let anotherMediaStarted = false;
+
+  const stopBackgroundMusic = () => {
+    if (anotherMediaStarted) return;
+    anotherMediaStarted = true;
+    backgroundMusic.pause();
+    backgroundMusic.currentTime = 0;
+  };
+
+  const startBackgroundMusic = () => {
+    if (!anotherMediaStarted && backgroundMusic.paused) {
+      backgroundMusic.play().catch(() => {});
+    }
+  };
+
+  backgroundMusic.play().catch(() => {});
+  document.addEventListener("pointerdown", startBackgroundMusic, { once: true, capture: true });
+  document.addEventListener("keydown", startBackgroundMusic, { once: true, capture: true });
+
+  document.addEventListener("play", (event) => {
+    if (event.target !== backgroundMusic) stopBackgroundMusic();
+  }, true);
+
+  window.addEventListener("blur", () => {
+    setTimeout(() => {
+      if (document.activeElement instanceof HTMLIFrameElement) stopBackgroundMusic();
+    }, 0);
+  });
+
+  window.stopBackgroundMusic = stopBackgroundMusic;
+}
+
+/* ============================================================
    DYNAMIC CONTENT (EVENT, 13-CARD DECK, YOUTUBE PLAYLIST)
    ============================================================ */
 function renderContent() {
@@ -269,6 +308,7 @@ function renderMemoryDeck() {
 
     playBtn.addEventListener("click", () => {
       if (!videoId) return;
+      if (typeof window.stopBackgroundMusic === "function") window.stopBackgroundMusic();
       const wasActive = activeCardEl === card;
       closeActivePlayer();
       if (wasActive) return;
@@ -816,6 +856,7 @@ if (tributeForm) {
 }
 
 initChampagneBubbles();
+setupBackgroundMusic();
 renderContent();
 setupRsvp();
 setupTabs();
