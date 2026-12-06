@@ -256,7 +256,7 @@ function setupEnvelopeAndMusic() {
 function renderContent() {
   const event = config.event || {};
   setText("#event-time", event.time || "18H00");
-  setText("#dress-code", event.dressCode || "Formal");
+  setText("#dress-code", event.dressCode || "Gala");
 
   const dateEl = document.querySelector("#event-date");
   if (dateEl) {
@@ -269,11 +269,7 @@ function renderContent() {
 
   const venueEl = document.querySelector("#event-place");
   if (venueEl && event.place) {
-    if (event.place.toLowerCase().includes("oro verde")) {
-      venueEl.innerHTML = "Hotel<br />Oro Verde<br />Portoviejo";
-    } else {
-      venueEl.textContent = event.place;
-    }
+    venueEl.textContent = event.place;
   }
 
   const mapLink = document.querySelector("#map-link");

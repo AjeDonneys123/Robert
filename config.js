@@ -4,7 +4,7 @@ window.DON_ROBERT_CONFIG = {
     time: "18H00",
     place: "Hotel Oro Verde Portoviejo",
     mapUrl: "https://www.google.com/maps/search/?api=1&query=Hotel+Oro+Verde+Portoviejo+Ecuador",
-    dressCode: "Formal"
+    dressCode: "Gala"
   },
   tributeText: "Los años pasan, las historias se acumulan y las ganas de disfrutar siguen intactas.",
   mainPhotoUrl: "",

@@ -1329,34 +1329,154 @@ main > section {
   box-shadow: 0 24px 52px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(248, 228, 166, 0.25);
 }
 
+/* ============================================================
+   CLEAN ART DECO EVENT DETAILS (NO CASINO NIGHT POSTERS)
+   ============================================================ */
+.event-details-section {
+  background: radial-gradient(ellipse 70% 55% at 50% 10%, rgba(217, 176, 92, 0.08), transparent 68%);
+}
+
+.event-details-card {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: clamp(1.6rem, 4vw, 2.6rem);
+}
+
+.event-details-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+
+.event-detail-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.35rem;
+  padding: 1.35rem 1rem;
+  border: 1px solid rgba(217, 176, 92, 0.3);
+  background: rgba(5, 4, 3, 0.65);
+}
+
+.event-detail-venue {
+  grid-column: 1 / -1;
+}
+
+.detail-suit {
+  font-size: 1.85rem;
+  line-height: 1;
+  margin-bottom: 0.1rem;
+}
+
+.detail-suit.is-light {
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(248, 228, 166, 0.5);
+}
+
+.detail-suit.is-red {
+  color: #ff2e3d;
+  text-shadow: 0 0 16px rgba(255, 46, 61, 0.55);
+}
+
+.detail-label {
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.event-detail-item strong {
+  font-family: "Cinzel", serif;
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  font-weight: 600;
+  color: var(--gold-bright);
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+.detail-sub {
+  font-size: 0.8rem;
+  color: var(--ivory-muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.detail-sub:empty {
+  display: none;
+}
+
+.detail-action-link {
+  margin-top: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.52rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold-bright);
+  background: rgba(217, 176, 92, 0.12);
+  color: var(--gold-bright);
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.detail-action-link:hover {
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: #090704;
+  transform: translateY(-1px);
+}
+
+.event-details-cta {
+  position: relative;
+  z-index: 2;
+  margin-top: 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
 .card-top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
-  padding: 0.5rem 0.85rem;
-  background: linear-gradient(180deg, rgba(22, 17, 11, 0.98), rgba(10, 8, 5, 0.98));
-  border-bottom: 1px solid rgba(217, 176, 92, 0.28);
+  gap: 0.75rem;
+  padding: 0.65rem 1.05rem;
+  background: linear-gradient(180deg, rgba(24, 19, 12, 0.99), rgba(9, 7, 5, 0.99));
+  border-bottom: 1px solid rgba(217, 176, 92, 0.35);
 }
 
 .card-corner {
   display: inline-flex;
   align-items: center;
-  gap: 0.28rem;
+  gap: 0.4rem;
   font-family: "Cinzel", serif;
-  font-weight: 700;
-  font-size: 0.95rem;
+  font-weight: 800;
+  font-size: 1.48rem;
   line-height: 1;
-  color: var(--gold-bright);
+  color: #ffffff;
   letter-spacing: 0.04em;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.85),
+    0 0 14px rgba(248, 228, 166, 0.55);
 }
 
 .card-corner.is-red {
-  color: var(--crimson-bright);
+  color: #ff2d3d;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.85),
+    0 0 16px rgba(255, 45, 61, 0.65);
 }
 
 .card-corner span {
-  font-size: 0.9rem;
+  font-size: 1.72rem;
+  line-height: 1;
 }
 
 .card-top-rule {
@@ -2270,6 +2390,10 @@ textarea {
   .tribute-wall-shell,
   .form-shell {
     padding-inline: 1rem;
+  }
+
+  .event-details-grid {
+    grid-template-columns: 1fr;
   }
 
   .wall-filters,
