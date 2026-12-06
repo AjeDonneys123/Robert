@@ -125,41 +125,72 @@ function createYouTubeIframe(videoId, title, autoplay = false) {
 }
 
 /* ============================================================
-   BACKGROUND MUSIC (STOPS WHEN ANOTHER PLAYER IS USED)
+   HORIZONTAL ENVELOPE INTRO + BACKGROUND MUSIC (VIVIR MI VIDA)
    ============================================================ */
-function setupBackgroundMusic() {
+function setupEnvelopeAndMusic() {
+  const overlay = document.querySelector("#envelope-overlay");
+  const trigger = document.querySelector("#envelope-trigger");
   const backgroundMusic = document.querySelector("#background-music");
-  if (!backgroundMusic) return;
+  const musicFab = document.querySelector("#music-fab");
 
-  let anotherMediaStarted = false;
+  let fadeTimer = 0;
 
-  const stopBackgroundMusic = () => {
-    if (anotherMediaStarted) return;
-    anotherMediaStarted = true;
-    backgroundMusic.pause();
-    backgroundMusic.currentTime = 0;
+  const updateMusicFabUI = (playing) => {
+    if (!musicFab) return;
+    musicFab.classList.toggle("is-playing", playing);
+    musicFab.setAttribute("aria-pressed", String(playing));
+    const label = musicFab.querySelector(".music-fab-label");
+    if (label) {
+      label.textContent = playing ? "Vivir mi vida" : "Reproducir música";
+    }
   };
 
-  const removeStartListeners = () => {
-    document.removeEventListener("pointerdown", startBackgroundMusic, true);
-    document.removeEventListener("click", startBackgroundMusic, true);
-    document.removeEventListener("keydown", startBackgroundMusic, true);
+  const stopBackgroundMusic = () => {
+    if (!backgroundMusic) return;
+    clearInterval(fadeTimer);
+    backgroundMusic.pause();
+    updateMusicFabUI(false);
   };
 
   const startBackgroundMusic = () => {
-    if (anotherMediaStarted || !backgroundMusic.paused) return;
-    backgroundMusic.volume = 0.45;
-    backgroundMusic.play().then(removeStartListeners).catch(() => {});
+    if (!backgroundMusic) return;
+    clearInterval(fadeTimer);
+    backgroundMusic.volume = 0.08;
+    backgroundMusic
+      .play()
+      .then(() => {
+        if (musicFab) musicFab.classList.remove("hidden");
+        updateMusicFabUI(true);
+        let vol = 0.08;
+        fadeTimer = window.setInterval(() => {
+          vol = Math.min(0.55, vol + 0.04);
+          backgroundMusic.volume = vol;
+          if (vol >= 0.55) clearInterval(fadeTimer);
+        }, 80);
+      })
+      .catch(() => {
+        if (musicFab) musicFab.classList.remove("hidden");
+        updateMusicFabUI(false);
+      });
   };
 
-  startBackgroundMusic();
-  document.addEventListener("pointerdown", startBackgroundMusic, true);
-  document.addEventListener("click", startBackgroundMusic, true);
-  document.addEventListener("keydown", startBackgroundMusic, true);
+  if (musicFab && backgroundMusic) {
+    musicFab.addEventListener("click", () => {
+      if (backgroundMusic.paused) {
+        startBackgroundMusic();
+      } else {
+        stopBackgroundMusic();
+      }
+    });
+  }
 
-  document.addEventListener("play", (event) => {
-    if (event.target !== backgroundMusic) stopBackgroundMusic();
-  }, true);
+  document.addEventListener(
+    "play",
+    (event) => {
+      if (event.target !== backgroundMusic) stopBackgroundMusic();
+    },
+    true
+  );
 
   window.addEventListener("blur", () => {
     setTimeout(() => {
@@ -168,6 +199,55 @@ function setupBackgroundMusic() {
   });
 
   window.stopBackgroundMusic = stopBackgroundMusic;
+
+  if (!overlay || !trigger) {
+    document.body.classList.remove("envelope-locked");
+    document.body.classList.add("letter-revealed");
+    return;
+  }
+
+  let opened = false;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const openEnvelope = () => {
+    if (opened) return;
+    opened = true;
+    trigger.disabled = true;
+
+    // Launch Vivir mi vida immediately inside the user click gesture
+    startBackgroundMusic();
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+
+    if (reducedMotion) {
+      overlay.classList.add("hidden");
+      document.body.classList.remove("envelope-locked");
+      document.body.classList.add("letter-revealed");
+      return;
+    }
+
+    // Stage 1: Dissolve wax seal and swing open the 3D top flap
+    overlay.classList.add("is-opening");
+
+    // Stage 2: Letter glides upward out of the horizontal envelope
+    window.setTimeout(() => {
+      overlay.classList.add("is-rising");
+    }, 420);
+
+    // Stage 3: Envelope fades out while the full-screen letter expands into place
+    window.setTimeout(() => {
+      overlay.classList.add("is-expanding");
+      document.body.classList.add("letter-revealed");
+    }, 1020);
+
+    // Stage 4: Unlock page scrolling so the user can scroll from the full-screen letter
+    window.setTimeout(() => {
+      overlay.classList.add("hidden");
+      document.body.classList.remove("envelope-locked");
+    }, 1620);
+  };
+
+  trigger.addEventListener("click", openEnvelope);
 }
 
 /* ============================================================
@@ -863,7 +943,7 @@ if (tributeForm) {
 }
 
 initChampagneBubbles();
-setupBackgroundMusic();
+setupEnvelopeAndMusic();
 renderContent();
 setupRsvp();
 setupTabs();
