@@ -1,9 +1,26 @@
 const ROOT_FOLDER_NAME = 'Cumpleaños Robert';
+const TRIBUTES_SHEET_NAME = 'Mensajes y canciones';
+const RSVP_SHEET_NAME = 'Confirmaciones de asistencia';
+
+/**
+ * Ejecuta esta función una vez desde el editor de Apps Script si deseas
+ * crear inmediatamente la hoja "Confirmaciones de asistencia" y ver su enlace en el registro.
+ */
+function crearHojaConfirmaciones() {
+  const root = getOrCreateFolder(ROOT_FOLDER_NAME);
+  const rsvpSheet = getOrCreateRsvpSheet(root);
+  const url = rsvpSheet.getParent().getUrl();
+  Logger.log('Hoja de confirmaciones lista: ' + url);
+  return url;
+}
 
 function doGet() {
   try {
     const root = getOrCreateFolder(ROOT_FOLDER_NAME);
     const submissions = getOrCreateSheet(root);
+    // Garantiza que la hoja de confirmaciones también exista en la carpeta de Drive
+    getOrCreateRsvpSheet(root);
+
     const rows = submissions.getDataRange().getValues();
     const tributes = [];
 
@@ -16,8 +33,7 @@ function doGet() {
       const fileUrl = String(fileVal || '').trim();
 
       if (!name) continue;
-      // Keep private RSVP confirmations in the spreadsheet, out of the public tribute wall
-      if (message.indexOf('[RSVP:') === 0) continue;
+      if (type === 'rsvp' || message.indexOf('[RSVP:') === 0) continue;
 
       const photoUrl = toDirectPhotoUrl(fileUrl);
       tributes.push({
@@ -48,6 +64,26 @@ function doPost(event) {
     validatePayload(payload);
 
     const root = getOrCreateFolder(ROOT_FOLDER_NAME);
+
+    // 1) Confirmación de asistencia -> hoja dedicada "Confirmaciones de asistencia"
+    if (payload.type === 'rsvp') {
+      const rsvpSheet = getOrCreateRsvpSheet(root);
+      const willAttend = payload.attendance !== 'willNotAttend';
+      const attendanceText = willAttend ? 'Sí asistirá' : 'No podrá asistir';
+      const parsedGuests = willAttend ? parseGuestsCount(payload.guests) : 0;
+
+      rsvpSheet.appendRow([
+        new Date(),
+        clean(payload.name),
+        attendanceText,
+        parsedGuests,
+        clean(payload.note || payload.message)
+      ]);
+
+      return jsonResponse({ ok: true, savedTo: RSVP_SHEET_NAME });
+    }
+
+    // 2) Homenajes (foto / música / mensaje) -> carpeta "Fotos de invitados" + hoja "Mensajes y canciones"
     const uploads = getOrCreateChildFolder(root, 'Fotos de invitados');
     const submissions = getOrCreateSheet(root);
     let fileUrl = '';
@@ -80,6 +116,13 @@ function doPost(event) {
   }
 }
 
+function parseGuestsCount(value) {
+  const raw = String(value || '1').trim();
+  const num = parseInt(raw, 10);
+  if (raw.indexOf('+') !== -1) return raw;
+  return isNaN(num) || num < 1 ? 1 : num;
+}
+
 function toDirectPhotoUrl(url) {
   if (!url) return '';
   if (url.indexOf('drive.google.com/thumbnail') !== -1) return url;
@@ -95,10 +138,11 @@ function toDirectPhotoUrl(url) {
 }
 
 function validatePayload(payload) {
-  const validTypes = ['foto', 'musica', 'mensaje'];
-  if (!validTypes.includes(payload.type)) throw new Error('Tipo de homenaje no válido');
+  const validTypes = ['rsvp', 'foto', 'musica', 'mensaje'];
+  if (!validTypes.includes(payload.type)) throw new Error('Tipo de envío no válido');
   if (!payload.name || String(payload.name).length > 80) throw new Error('Nombre no válido');
-  if (String(payload.message || '').length > 1000) throw new Error('Mensaje demasiado largo');
+  if (String(payload.message || payload.note || '').length > 1000) throw new Error('Mensaje demasiado largo');
+  if (payload.type === 'rsvp') return;
   if (payload.fileData && payload.fileData.length > 12 * 1024 * 1024) throw new Error('Archivo demasiado grande');
   if (payload.type === 'foto' && !payload.fileData) throw new Error('Falta la fotografía');
   if (payload.fileData && !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(payload.mimeType)) {
@@ -120,14 +164,63 @@ function getOrCreateChildFolder(parent, name) {
 }
 
 function getOrCreateSheet(root) {
-  const files = root.getFilesByName('Mensajes y canciones');
+  const files = root.getFilesByName(TRIBUTES_SHEET_NAME);
   if (files.hasNext()) return SpreadsheetApp.open(files.next()).getActiveSheet();
 
-  const spreadsheet = SpreadsheetApp.create('Mensajes y canciones');
+  const spreadsheet = SpreadsheetApp.create(TRIBUTES_SHEET_NAME);
   DriveApp.getFileById(spreadsheet.getId()).moveTo(root);
   const sheet = spreadsheet.getActiveSheet();
   sheet.appendRow(['Fecha', 'Tipo', 'Nombre', 'Mensaje', 'Canción', 'Fotografía']);
   sheet.setFrozenRows(1);
+  return sheet;
+}
+
+function getOrCreateRsvpSheet(root) {
+  const files = root.getFilesByName(RSVP_SHEET_NAME);
+  if (files.hasNext()) {
+    const existingSpreadsheet = SpreadsheetApp.open(files.next());
+    return existingSpreadsheet.getSheetByName('Confirmaciones') || existingSpreadsheet.getActiveSheet();
+  }
+
+  const spreadsheet = SpreadsheetApp.create(RSVP_SHEET_NAME);
+  DriveApp.getFileById(spreadsheet.getId()).moveTo(root);
+
+  const sheet = spreadsheet.getActiveSheet();
+  sheet.setName('Confirmaciones');
+  sheet.appendRow([
+    'Fecha y hora',
+    'Nombre y apellido',
+    'Asistencia',
+    'Número de personas',
+    'Dedicatoria / Nota'
+  ]);
+  sheet.setFrozenRows(1);
+  sheet
+    .getRange('A1:E1')
+    .setBackground('#0a1426')
+    .setFontColor('#f8e4a6')
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center');
+  sheet.setColumnWidths(1, 5, 190);
+  sheet.setColumnWidth(5, 320);
+
+  // Pestaña Resumen con totales automáticos
+  const summary = spreadsheet.insertSheet('Resumen');
+  summary.getRange('A1:B1').setValues([['Resumen de asistencia — 65 Años de Robert', 'Total']]);
+  summary
+    .getRange('A1:B1')
+    .setBackground('#0a1426')
+    .setFontColor('#f8e4a6')
+    .setFontWeight('bold');
+  summary.getRange('A2:B5').setValues([
+    ['Total de respuestas recibidas', '=COUNTA(Confirmaciones!B2:B)'],
+    ['Confirmaron que SÍ asisten', '=COUNTIF(Confirmaciones!C2:C,"Sí asistirá")'],
+    ['Indicaron que NO podrán asistir', '=COUNTIF(Confirmaciones!C2:C,"No podrá asistir")'],
+    ['Total estimado de personas confirmadas', '=SUMIF(Confirmaciones!C2:C,"Sí asistirá",Confirmaciones!D2:D)']
+  ]);
+  summary.setColumnWidth(1, 340);
+  summary.setColumnWidth(2, 120);
+
   return sheet;
 }
 

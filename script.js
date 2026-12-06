@@ -309,52 +309,7 @@ function renderContent() {
     mapLink.href = event.mapUrl;
   }
 
-  renderPlaylist();
   renderMemoryDeck();
-}
-
-function renderPlaylist() {
-  const playlist = document.querySelector("#playlist");
-  if (!playlist) return;
-
-  const tracks = Array.isArray(config.playlist) ? config.playlist : [];
-  playlist.innerHTML = "";
-
-  tracks.forEach((track) => {
-    const videoId = extractYouTubeId(track);
-    if (!videoId) return;
-
-    const isRed = track.suit === "♥" || track.suit === "♦";
-    const card = document.createElement("article");
-    card.className = "track-card";
-
-    const header = document.createElement("div");
-    header.className = "track-header";
-
-    const suitBadge = document.createElement("div");
-    suitBadge.className = `track-suit${isRed ? " is-red" : ""}`;
-    suitBadge.setAttribute("aria-hidden", "true");
-    suitBadge.textContent = track.suit || "♠";
-
-    const meta = document.createElement("div");
-    meta.className = "track-meta";
-    const title = document.createElement("h3");
-    title.textContent = track.title || "Canción";
-    const artist = document.createElement("p");
-    artist.textContent = track.artist || "";
-    meta.append(title, artist);
-
-    header.append(suitBadge, meta);
-
-    const frameWrap = document.createElement("div");
-    frameWrap.className = "video-frame";
-    frameWrap.append(
-      createYouTubeIframe(videoId, `${track.title || "Canción"} — ${track.artist || "YouTube"}`, false)
-    );
-
-    card.append(header, frameWrap);
-    playlist.append(card);
-  });
 }
 
 function renderMemoryDeck() {
@@ -362,23 +317,8 @@ function renderMemoryDeck() {
   if (!deck || !Array.isArray(config.memories)) return;
 
   deck.innerHTML = "";
-  let activeCardEl = null;
-
-  const closeActivePlayer = () => {
-    if (!activeCardEl) return;
-    activeCardEl.classList.remove("is-playing");
-    const slot = activeCardEl.querySelector(".card-player-slot");
-    const btn = activeCardEl.querySelector(".card-play-btn");
-    if (slot) {
-      slot.innerHTML = "";
-      slot.classList.add("hidden");
-    }
-    if (btn) btn.textContent = "▶ Escuchar en YouTube";
-    activeCardEl = null;
-  };
 
   config.memories.forEach((memory) => {
-    const videoId = extractYouTubeId(memory);
     const isRed = memory.suit === "♥" || memory.suit === "♦";
 
     const card = document.createElement("article");
@@ -409,35 +349,7 @@ function renderMemoryDeck() {
     stage.className = "memory-stage";
     stage.textContent = memory.stage;
 
-    const songMeta = document.createElement("p");
-    songMeta.className = "memory-song-meta";
-    songMeta.innerHTML = `<strong>${memory.song}</strong> · ${memory.artist}`;
-
-    const playBtn = document.createElement("button");
-    playBtn.type = "button";
-    playBtn.className = "card-play-btn";
-    playBtn.textContent = "▶ Escuchar en YouTube";
-
-    const playerSlot = document.createElement("div");
-    playerSlot.className = "card-player-slot hidden";
-
-    playBtn.addEventListener("click", () => {
-      if (!videoId) return;
-      if (typeof window.stopBackgroundMusic === "function") window.stopBackgroundMusic();
-      const wasActive = activeCardEl === card;
-      closeActivePlayer();
-      if (wasActive) return;
-
-      card.classList.add("is-playing");
-      playerSlot.classList.remove("hidden");
-      playerSlot.append(
-        createYouTubeIframe(videoId, `${memory.song} — ${memory.artist}`, true)
-      );
-      playBtn.textContent = "■ Cerrar reproductor";
-      activeCardEl = card;
-    });
-
-    body.append(stage, songMeta, playBtn, playerSlot);
+    body.append(stage);
     card.append(topBar, photoWrap, body);
     deck.append(card);
   });
@@ -487,24 +399,17 @@ function setupRsvp() {
       return;
     }
 
-    const attendanceLabel =
-      attendance === "willAttend"
-        ? `Asistiré con gusto (${guests} ${guests === "1" ? "persona" : "personas"})`
-        : "No podré asistir";
-
     const submitButton = rsvpForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
     submitButton.textContent = "Confirmando…";
 
     try {
       const payload = {
-        type: "mensaje",
+        type: "rsvp",
         name,
-        message: note ? `[RSVP: ${attendanceLabel}] ${note}` : `[RSVP: ${attendanceLabel}]`,
-        musicUrl: "",
-        fileName: "",
-        mimeType: "",
-        fileData: "",
+        attendance,
+        guests: attendance === "willAttend" ? guests : "0",
+        note,
       };
 
       await fetch(config.appsScriptUrl, {
