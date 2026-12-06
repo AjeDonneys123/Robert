@@ -707,6 +707,28 @@ main > section {
   font-weight: 300;
 }
 
+.suno-players-stack {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 1.15rem;
+}
+
+.suno-player-item {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.suno-version-label {
+  margin: 0;
+  font-family: "Cinzel", serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
 .suno-embed-wrap {
   position: relative;
   z-index: 2;
