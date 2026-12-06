@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Josefin+Sans:wght@300;400;500;600&family=Poiret+One&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=20261205b" />
   </head>
   <body class="envelope-locked">
     <!-- Control flotante discreto para pausar o reanudar Vivir mi vida -->
@@ -150,38 +150,121 @@
         <small>Desliza hacia abajo para descubrir cada detalle</small>
       </section>
 
-      <!-- DETALLES DE LA VELADA (ESTILO GATSBY SIN IMÁGENES CASINO NIGHT) -->
+      <!-- DETALLES DE LA VELADA + CUENTA REGRESIVA (EN ARMONÍA CON LA CARTA INICIAL) -->
       <section class="event-details-section" id="inicio" aria-labelledby="event-details-title">
-        <div class="section-heading" id="celebracion">
-          <p class="eyebrow">La Celebración</p>
-          <h2 id="event-details-title">¡Llegar a los 65 merece una gran celebración!</h2>
-          <div class="deco-rule small" aria-hidden="true"><span></span><i>♦</i><span></span></div>
-          <p id="tribute-text">Los años pasan, las historias se acumulan y las ganas de disfrutar siguen intactas.</p>
-        </div>
+        <div class="gala-details-card" id="celebracion">
+          <!-- Marco Art Déco idéntico a la carta de portada (esquinas con abanicos + crestas superior/inferior) -->
+          <svg class="gala-frame-svg" viewBox="0 0 800 920" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="galaBorderGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fff0bc" />
+                <stop offset="45%" stop-color="#d4a342" />
+                <stop offset="75%" stop-color="#f9e39e" />
+                <stop offset="100%" stop-color="#b9862a" />
+              </linearGradient>
+            </defs>
+            <!-- Doble marco exterior -->
+            <rect x="14" y="14" width="772" height="892" fill="none" stroke="url(#galaBorderGold)" stroke-width="2.6" />
+            <rect x="24" y="24" width="752" height="872" fill="none" stroke="url(#galaBorderGold)" stroke-width="1.2" stroke-opacity="0.72" />
+            <!-- Esquina superior izquierda escalonada con rayos -->
+            <g stroke="url(#galaBorderGold)" stroke-width="1.6" fill="none">
+              <polyline points="14,96 96,96 96,14" />
+              <path d="M14,14 L92,38 M14,14 L82,66 M14,14 L66,82 M14,14 L38,92" stroke-opacity="0.82" />
+            </g>
+            <!-- Esquina superior derecha escalonada con rayos -->
+            <g stroke="url(#galaBorderGold)" stroke-width="1.6" fill="none">
+              <polyline points="786,96 704,96 704,14" />
+              <path d="M786,14 L708,38 M786,14 L718,66 M786,14 L734,82 M786,14 L762,92" stroke-opacity="0.82" />
+            </g>
+            <!-- Esquina inferior izquierda escalonada con rayos -->
+            <g stroke="url(#galaBorderGold)" stroke-width="1.6" fill="none">
+              <polyline points="14,824 96,824 96,906" />
+              <path d="M14,906 L92,882 M14,906 L82,854 M14,906 L66,838 M14,906 L38,828" stroke-opacity="0.82" />
+            </g>
+            <!-- Esquina inferior derecha escalonada con rayos -->
+            <g stroke="url(#galaBorderGold)" stroke-width="1.6" fill="none">
+              <polyline points="786,824 704,824 704,906" />
+              <path d="M786,906 L708,882 M786,906 L718,854 M786,906 L734,838 M786,906 L762,828" stroke-opacity="0.82" />
+            </g>
+          </svg>
 
-        <div class="deco-panel event-details-card">
-          <span class="deco-corner tl" aria-hidden="true"></span>
-          <span class="deco-corner tr" aria-hidden="true"></span>
-          <span class="deco-corner bl" aria-hidden="true"></span>
-          <span class="deco-corner br" aria-hidden="true"></span>
+          <!-- Abanico dorado superior -->
+          <div class="gala-crest gala-crest-top" aria-hidden="true">
+            <svg viewBox="0 0 140 62">
+              <defs>
+                <linearGradient id="crestGoldTop" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#fff4ca" />
+                  <stop offset="55%" stop-color="#deb052" />
+                  <stop offset="100%" stop-color="#9e7122" />
+                </linearGradient>
+              </defs>
+              <polygon points="70,58 14,18 32,8 70,58" fill="url(#crestGoldTop)" />
+              <polygon points="70,58 36,6 54,2 70,58" fill="url(#crestGoldTop)" />
+              <polygon points="70,58 60,1 80,1 70,58" fill="url(#crestGoldTop)" />
+              <polygon points="70,58 86,2 104,6 70,58" fill="url(#crestGoldTop)" />
+              <polygon points="70,58 108,8 126,18 70,58" fill="url(#crestGoldTop)" />
+            </svg>
+          </div>
 
-          <div class="event-details-grid">
-            <div class="event-detail-item">
-              <span class="detail-suit is-light" aria-hidden="true">♠</span>
-              <span class="detail-label">Hora</span>
-              <strong id="event-time">18H00</strong>
-              <small id="event-date" class="detail-sub"></small>
+          <!-- Encabezado estilo carta de portada -->
+          <div class="gala-header">
+            <p class="gala-kicker">LA CELEBRACIÓN</p>
+            <p class="gala-script">Una noche para recordar</p>
+            <h2 id="event-details-title" class="gala-title">8 DE ENERO DE 2027</h2>
+            <div class="gala-diamond-rule" aria-hidden="true">
+              <span></span><i>◇</i><span></span>
+            </div>
+            <p id="tribute-text" class="gala-quote">
+              “Un nuevo capítulo para seguir coleccionando historias, afectos y grandes momentos.”
+            </p>
+          </div>
+
+          <!-- CUENTA REGRESIVA EN VIVO -->
+          <div class="countdown-block" aria-label="Cuenta regresiva para la fiesta">
+            <p class="countdown-caption">Faltan</p>
+            <div id="event-countdown" class="countdown-grid" role="timer" aria-live="polite">
+              <div class="countdown-unit">
+                <strong id="cd-days">--</strong>
+                <span>Días</span>
+              </div>
+              <div class="countdown-unit">
+                <strong id="cd-hours">--</strong>
+                <span>Horas</span>
+              </div>
+              <div class="countdown-unit">
+                <strong id="cd-minutes">--</strong>
+                <span>Minutos</span>
+              </div>
+              <div class="countdown-unit">
+                <strong id="cd-seconds">--</strong>
+                <span>Segundos</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="gala-diamond-rule compact" aria-hidden="true">
+            <span></span><i>◇</i><span></span>
+          </div>
+
+          <!-- DETALLES DE LA FIESTA -->
+          <div class="gala-meta-grid">
+            <div class="gala-meta-item">
+              <span class="gala-meta-label">Fecha</span>
+              <strong id="event-date">8 de enero de 2027</strong>
             </div>
 
-            <div class="event-detail-item">
-              <span class="detail-suit is-red" aria-hidden="true">♥</span>
-              <span class="detail-label">Dress Code</span>
+            <div class="gala-meta-item">
+              <span class="gala-meta-label">Hora</span>
+              <strong id="event-time">18H00</strong>
+            </div>
+
+            <div class="gala-meta-item">
+              <span class="gala-meta-label">Dress Code</span>
               <strong id="dress-code">Gala</strong>
             </div>
 
-            <div class="event-detail-item event-detail-venue">
-              <span class="detail-suit is-red" aria-hidden="true">♦</span>
-              <span class="detail-label">Lugar</span>
+            <div class="gala-meta-item">
+              <span class="gala-meta-label">Lugar</span>
               <strong id="event-place">Hotel Oro Verde Portoviejo</strong>
               <a
                 id="map-link"
@@ -197,6 +280,17 @@
 
           <div class="event-details-cta">
             <a class="button button-gold" href="#rsvp">Confirmar asistencia</a>
+          </div>
+
+          <!-- Abanico dorado inferior -->
+          <div class="gala-crest gala-crest-bottom" aria-hidden="true">
+            <svg viewBox="0 0 140 62">
+              <polygon points="70,4 14,44 32,54 70,4" fill="url(#crestGoldTop)" />
+              <polygon points="70,4 36,56 54,60 70,4" fill="url(#crestGoldTop)" />
+              <polygon points="70,4 60,61 80,61 70,4" fill="url(#crestGoldTop)" />
+              <polygon points="70,4 86,60 104,56 70,4" fill="url(#crestGoldTop)" />
+              <polygon points="70,4 108,54 126,44 70,4" fill="url(#crestGoldTop)" />
+            </svg>
           </div>
         </div>
       </section>
@@ -394,7 +488,7 @@
     </footer>
 
     <audio id="background-music" src="assets/vivir-mi-vida-violin-piano.mp3" loop preload="auto"></audio>
-    <script src="config.js"></script>
-    <script src="script.js"></script>
+    <script src="config.js?v=20261205b"></script>
+    <script src="script.js?v=20261205b"></script>
   </body>
 </html>

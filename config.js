@@ -1,6 +1,7 @@
 window.DON_ROBERT_CONFIG = {
   event: {
-    date: "Fecha por confirmar",
+    date: "8 de enero de 2027",
+    isoDate: "2027-01-08T18:00:00-05:00",
     time: "18H00",
     place: "Hotel Oro Verde Portoviejo",
     mapUrl: "https://www.google.com/maps/search/?api=1&query=Hotel+Oro+Verde+Portoviejo+Ecuador",

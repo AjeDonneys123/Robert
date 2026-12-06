@@ -250,6 +250,45 @@ function setupEnvelopeAndMusic() {
   trigger.addEventListener("click", openEnvelope);
 }
 
+function initCountdown() {
+  const container = document.querySelector("#event-countdown");
+  const daysEl = document.querySelector("#cd-days");
+  const hoursEl = document.querySelector("#cd-hours");
+  const minutesEl = document.querySelector("#cd-minutes");
+  const secondsEl = document.querySelector("#cd-seconds");
+  if (!container || !daysEl || !hoursEl || !minutesEl || !secondsEl) return;
+
+  const isoTarget = (config.event && config.event.isoDate) || "2027-01-08T18:00:00-05:00";
+  const targetMs = Date.parse(isoTarget);
+  if (Number.isNaN(targetMs)) return;
+
+  const pad = (n) => String(Math.max(0, n)).padStart(2, "0");
+
+  const update = () => {
+    const diff = targetMs - Date.now();
+    if (diff <= 0) {
+      container.innerHTML =
+        '<p class="countdown-live-banner">¡Hoy celebramos los 65 años de Robert!</p>';
+      clearInterval(timerId);
+      return;
+    }
+
+    const totalSeconds = Math.floor(diff / 1000);
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    daysEl.textContent = String(days);
+    hoursEl.textContent = pad(hours);
+    minutesEl.textContent = pad(minutes);
+    secondsEl.textContent = pad(seconds);
+  };
+
+  update();
+  const timerId = window.setInterval(update, 1000);
+}
+
 /* ============================================================
    DYNAMIC CONTENT (EVENT, 13-CARD DECK, YOUTUBE PLAYLIST)
    ============================================================ */
@@ -257,15 +296,8 @@ function renderContent() {
   const event = config.event || {};
   setText("#event-time", event.time || "18H00");
   setText("#dress-code", event.dressCode || "Gala");
-
-  const dateEl = document.querySelector("#event-date");
-  if (dateEl) {
-    if (event.date && event.date !== "Fecha por confirmar") {
-      dateEl.textContent = event.date;
-    } else {
-      dateEl.textContent = "";
-    }
-  }
+  setText("#event-date", event.date || "8 de enero de 2027");
+  setText("#event-details-title", (event.date || "8 de enero de 2027").toUpperCase());
 
   const venueEl = document.querySelector("#event-place");
   if (venueEl && event.place) {
@@ -941,6 +973,7 @@ if (tributeForm) {
 initChampagneBubbles();
 setupEnvelopeAndMusic();
 renderContent();
+initCountdown();
 setupRsvp();
 setupTabs();
 setupWallFilters();

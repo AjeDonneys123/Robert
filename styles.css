@@ -1,19 +1,19 @@
 :root {
-  --bg: #050403;
-  --bg-elevated: #0c0a08;
-  --bg-card: #120f0b;
-  --emerald: #0d241c;
-  --gold: #d9b05c;
-  --gold-bright: #f8e4a6;
-  --gold-deep: #9c742b;
-  --gold-line: rgba(217, 176, 92, 0.34);
-  --gold-line-strong: rgba(248, 228, 166, 0.65);
+  --bg: #040811;
+  --bg-elevated: #070d1a;
+  --bg-card: #0a1120;
+  --emerald: #0b1e24;
+  --gold: #d9a949;
+  --gold-bright: #fae6a8;
+  --gold-deep: #9c7022;
+  --gold-line: rgba(217, 169, 73, 0.36);
+  --gold-line-strong: rgba(250, 230, 168, 0.72);
   --crimson: #b8252b;
-  --crimson-bright: #e03c42;
-  --ivory: #f7f0e0;
-  --ivory-soft: rgba(247, 240, 224, 0.78);
-  --ivory-muted: rgba(247, 240, 224, 0.56);
-  --shadow-gold: 0 24px 70px rgba(0, 0, 0, 0.75);
+  --crimson-bright: #ff2d3d;
+  --ivory: #f8f2e4;
+  --ivory-soft: rgba(248, 242, 228, 0.8);
+  --ivory-muted: rgba(248, 242, 228, 0.58);
+  --shadow-gold: 0 28px 80px rgba(0, 0, 0, 0.82);
   --radius: 6px;
 }
 
@@ -465,15 +465,15 @@ body.envelope-locked {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: clamp(0.45rem, 1.4vh, 1rem);
+  padding: 0.75rem 0.65rem 4rem;
   background:
-    radial-gradient(ellipse 75% 65% at 50% 45%, rgba(217, 176, 92, 0.14), transparent 70%),
-    #040302;
+    radial-gradient(ellipse 75% 65% at 50% 45%, rgba(217, 169, 73, 0.16), transparent 70%),
+    #040811;
 }
 
 .fullscreen-letter-frame {
   width: 100%;
-  height: calc(100svh - 1.5rem);
+  height: calc(100svh - 4.8rem);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1330,84 +1330,258 @@ main > section {
 }
 
 /* ============================================================
-   CLEAN ART DECO EVENT DETAILS (NO CASINO NIGHT POSTERS)
+   GALA EVENT DETAILS & COUNTDOWN (MATCHING OPENING INVITATION CARD)
    ============================================================ */
 .event-details-section {
-  background: radial-gradient(ellipse 70% 55% at 50% 10%, rgba(217, 176, 92, 0.08), transparent 68%);
+  background: radial-gradient(ellipse 72% 58% at 50% 18%, rgba(217, 169, 73, 0.12), transparent 68%);
 }
 
-.event-details-card {
+.gala-details-card {
+  position: relative;
   width: min(760px, 100%);
   margin: 0 auto;
-  padding: clamp(1.6rem, 4vw, 2.6rem);
+  padding: clamp(3.4rem, 7vw, 4.8rem) clamp(1.5rem, 5vw, 3.6rem) clamp(3.6rem, 7vw, 4.8rem);
+  background:
+    linear-gradient(125deg, rgba(248, 212, 130, 0.13) 0%, transparent 32%),
+    linear-gradient(235deg, rgba(248, 212, 130, 0.13) 0%, transparent 32%),
+    radial-gradient(ellipse 85% 55% at 50% 100%, rgba(217, 169, 73, 0.14), transparent 65%),
+    linear-gradient(180deg, #060d1b 0%, #040812 52%, #070b14 100%);
+  box-shadow:
+    0 32px 90px rgba(0, 0, 0, 0.88),
+    0 0 52px rgba(217, 169, 73, 0.12);
+  overflow: hidden;
+  text-align: center;
 }
 
-.event-details-grid {
+.gala-frame-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.gala-crest {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(78px, 16vw, 118px);
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 0 12px rgba(248, 224, 152, 0.45));
+}
+
+.gala-crest-top {
+  top: 4px;
+}
+
+.gala-crest-bottom {
+  bottom: 4px;
+}
+
+.gala-crest svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.gala-header {
   position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.1rem;
-}
-
-.event-detail-item {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.gala-kicker {
+  margin: 0;
+  font-family: "Cinzel", serif;
+  font-size: clamp(0.76rem, 1.8vw, 0.92rem);
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.gala-script {
+  margin: 0.35rem 0 0;
+  font-family: "Great Vibes", "Cormorant Garamond", cursive;
+  font-size: clamp(2.1rem, 5.5vw, 3.3rem);
+  font-weight: 400;
+  line-height: 1.05;
+  background: linear-gradient(180deg, #fff5cf 0%, #eab95a 58%, #b88428 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 12px rgba(0, 0, 0, 0.85));
+}
+
+.gala-title {
+  margin: 0.35rem 0 0;
+  font-family: "Cinzel", serif;
+  font-size: clamp(1.65rem, 4.4vw, 2.7rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  background: linear-gradient(180deg, #fff7d6 0%, #f5d382 42%, #c99230 78%, #f3d27e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.9));
+}
+
+.gala-diamond-rule {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  text-align: center;
-  gap: 0.35rem;
-  padding: 1.35rem 1rem;
-  border: 1px solid rgba(217, 176, 92, 0.3);
-  background: rgba(5, 4, 3, 0.65);
+  gap: 0.85rem;
+  width: min(320px, 78%);
+  margin: 1.25rem auto;
 }
 
-.event-detail-venue {
-  grid-column: 1 / -1;
+.gala-diamond-rule.compact {
+  margin: 1.55rem auto;
 }
 
-.detail-suit {
-  font-size: 1.85rem;
+.gala-diamond-rule span {
+  flex: 1;
+  height: 1.2px;
+  background: linear-gradient(90deg, transparent, #f5d88b, transparent);
+}
+
+.gala-diamond-rule i {
+  font-style: normal;
+  font-size: 0.95rem;
+  color: var(--gold-bright);
   line-height: 1;
-  margin-bottom: 0.1rem;
 }
 
-.detail-suit.is-light {
-  color: #ffffff;
-  text-shadow: 0 0 14px rgba(248, 228, 166, 0.5);
-}
-
-.detail-suit.is-red {
-  color: #ff2e3d;
-  text-shadow: 0 0 16px rgba(255, 46, 61, 0.55);
-}
-
-.detail-label {
-  font-size: 0.74rem;
+.gala-quote {
+  margin: 0;
+  max-width: 44ch;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.18rem, 2.6vw, 1.48rem);
   font-weight: 500;
-  letter-spacing: 0.24em;
+  line-height: 1.42;
+  color: #f6e7c2;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.88);
+}
+
+/* Cuenta regresiva en vivo */
+.countdown-block {
+  position: relative;
+  z-index: 2;
+  margin-top: 1.85rem;
+}
+
+.countdown-caption {
+  margin: 0 0 0.85rem;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--gold);
 }
 
-.event-detail-item strong {
+.countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.55rem, 1.6vw, 0.95rem);
+  width: min(560px, 100%);
+  margin: 0 auto;
+}
+
+.countdown-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.8rem, 2vw, 1.15rem) 0.45rem;
+  border: 1px solid rgba(250, 230, 168, 0.52);
+  background:
+    linear-gradient(180deg, rgba(16, 28, 48, 0.72), rgba(5, 10, 20, 0.92));
+  box-shadow:
+    inset 0 0 0 3px rgba(4, 8, 17, 0.75),
+    0 12px 28px rgba(0, 0, 0, 0.65);
+}
+
+.countdown-unit strong {
   font-family: "Cinzel", serif;
-  font-size: clamp(1.25rem, 3vw, 1.65rem);
-  font-weight: 600;
-  color: var(--gold-bright);
-  letter-spacing: 0.05em;
-  line-height: 1.2;
+  font-size: clamp(1.55rem, 4.4vw, 2.45rem);
+  font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(180deg, #fff6d1 0%, #f1cc74 52%, #bf892a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-variant-numeric: tabular-nums;
 }
 
-.detail-sub {
-  font-size: 0.8rem;
-  color: var(--ivory-muted);
-  letter-spacing: 0.12em;
+.countdown-unit span {
+  margin-top: 0.4rem;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: clamp(0.62rem, 1.4vw, 0.72rem);
+  font-weight: 500;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
+  color: var(--ivory-soft);
 }
 
-.detail-sub:empty {
-  display: none;
+.countdown-live-banner {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 1rem;
+  font-family: "Cinzel", serif;
+  font-size: 1.25rem;
+  letter-spacing: 0.1em;
+  color: var(--gold-bright);
+  border: 1px solid var(--gold-line-strong);
+  background: rgba(217, 169, 73, 0.12);
+}
+
+/* Detalles Fecha / Hora / Dress Code / Lugar */
+.gala-meta-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+  width: min(620px, 100%);
+  margin: 0 auto;
+}
+
+.gala-meta-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1.25rem 1rem;
+  border: 1px solid rgba(217, 169, 73, 0.36);
+  background: linear-gradient(180deg, rgba(11, 20, 36, 0.72), rgba(5, 9, 18, 0.88));
+}
+
+.gala-meta-label {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.gala-meta-item strong {
+  font-family: "Cinzel", serif;
+  font-size: clamp(1.1rem, 2.5vw, 1.42rem);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--gold-bright);
+  line-height: 1.25;
 }
 
 .detail-action-link {
@@ -1415,13 +1589,13 @@ main > section {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.52rem 1.2rem;
+  padding: 0.5rem 1.15rem;
   border-radius: 999px;
   border: 1px solid var(--gold-bright);
-  background: rgba(217, 176, 92, 0.12);
+  background: rgba(217, 169, 73, 0.14);
   color: var(--gold-bright);
   text-decoration: none;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -1430,14 +1604,14 @@ main > section {
 
 .detail-action-link:hover {
   background: linear-gradient(135deg, var(--gold-bright), var(--gold));
-  color: #090704;
+  color: #060a14;
   transform: translateY(-1px);
 }
 
 .event-details-cta {
   position: relative;
   z-index: 2;
-  margin-top: 1.5rem;
+  margin-top: 1.75rem;
   display: flex;
   justify-content: center;
 }
@@ -2392,8 +2566,12 @@ textarea {
     padding-inline: 1rem;
   }
 
-  .event-details-grid {
+  .gala-meta-grid {
     grid-template-columns: 1fr;
+  }
+
+  .countdown-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .wall-filters,
@@ -2404,12 +2582,12 @@ textarea {
   }
 
   .fullscreen-letter {
-    padding: 0;
+    padding: 0.65rem 0.35rem 4.6rem;
     min-height: 100svh;
   }
 
   .fullscreen-letter-frame {
-    height: 100svh;
+    height: calc(100svh - 5.25rem);
   }
 
   .fullscreen-letter-img {
