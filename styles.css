@@ -1627,3 +1627,183 @@ select option {
     display: none;
   }
 }
+
+/* ============================================================
+   INVITACIÓN VERTICAL · LECTURA SIMPLE Y GUIADA
+   ============================================================ */
+html {
+  scroll-snap-type: none;
+}
+
+body {
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.top-nav {
+  position: absolute;
+  background: linear-gradient(180deg, rgba(4, 3, 2, 0.92), transparent);
+  border: 0;
+  pointer-events: none;
+}
+
+.top-nav .nav-links {
+  display: none;
+}
+
+.top-nav .monogram {
+  pointer-events: auto;
+}
+
+.triptych-hero {
+  min-height: auto;
+  padding: 1.25rem 1rem 3rem;
+}
+
+.triptych-grid {
+  width: min(620px, 100%);
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+.poster-card {
+  width: 100%;
+  min-width: 0;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+}
+
+main > section:not(.inspirational-break) {
+  width: min(760px, calc(100% - 2rem));
+  margin-inline: auto;
+  padding-block: clamp(3rem, 8vw, 6rem);
+}
+
+.inspirational-break {
+  width: 100%;
+  min-height: 58vh;
+  padding: 5rem max(1.5rem, calc((100% - 720px) / 2));
+  display: grid;
+  place-content: center;
+  gap: 1.25rem;
+  text-align: center;
+  background:
+    radial-gradient(circle at center, rgba(217, 176, 92, 0.12), transparent 55%),
+    linear-gradient(180deg, rgba(5, 4, 3, 0.65), rgba(16, 12, 7, 0.96));
+  border-block: 1px solid rgba(217, 176, 92, 0.25);
+}
+
+.inspirational-break span {
+  color: var(--gold-bright);
+  font-size: 2.2rem;
+}
+
+.inspirational-break p {
+  max-width: 680px;
+  margin: 0 auto;
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(2rem, 6vw, 3.8rem);
+  line-height: 1.16;
+  font-style: italic;
+  color: var(--ivory);
+}
+
+.inspirational-break small {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.9rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+}
+
+.section-heading {
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+.section-heading h2,
+.add-tribute-heading h3 {
+  font-size: clamp(2rem, 7vw, 3.5rem);
+  line-height: 1.1;
+}
+
+.section-heading > p:last-child,
+.add-tribute-heading > p:last-child {
+  font-size: 1.15rem;
+  line-height: 1.6;
+}
+
+.deco-panel,
+.memory-card,
+.playlist-card {
+  border-width: 2px;
+}
+
+.rsvp-choices,
+.rsvp-grid,
+.memory-deck,
+.playlist-grid,
+.wall-grid {
+  grid-template-columns: 1fr;
+}
+
+.memory-deck,
+.playlist-grid,
+.wall-grid {
+  width: min(620px, 100%);
+  margin-inline: auto;
+}
+
+.button,
+.poster-pill,
+.card-play-btn,
+.wall-jump-btn,
+.wall-filter,
+.tab,
+.rsvp-choice {
+  min-height: 54px;
+  font-size: 1rem;
+}
+
+input,
+select,
+textarea {
+  min-height: 54px;
+  font-size: 1rem;
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 17px;
+  }
+
+  .triptych-hero {
+    padding-inline: 0.65rem;
+  }
+
+  .triptych-grid {
+    gap: 1.1rem;
+  }
+
+  main > section:not(.inspirational-break) {
+    width: min(100% - 1rem, 760px);
+  }
+
+  .inspirational-break {
+    min-height: 48vh;
+    padding-inline: 1.35rem;
+  }
+
+  .suno-spotlight-card,
+  .rsvp-shell,
+  .tribute-wall-shell,
+  .form-shell {
+    padding-inline: 1rem;
+  }
+
+  .wall-filters,
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+}
