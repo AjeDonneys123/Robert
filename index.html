@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Josefin+Sans:wght@300;400;500;600&family=Poiret+One&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=20261205d" />
+    <link rel="stylesheet" href="styles.css?v=20261205e" />
   </head>
   <body class="envelope-locked">
     <!-- Control flotante discreto para pausar o reanudar Vivir mi vida -->
@@ -137,6 +137,7 @@
         <a href="#carta-principal">La Carta</a>
         <a href="#inicio">Detalles</a>
         <a href="#rsvp">Asistencia</a>
+        <a href="#regalo">Regalo</a>
       </div>
     </nav>
 
@@ -355,6 +356,127 @@
         <span aria-hidden="true">♦</span>
         <p>“La mejor celebración es aquella que compartimos con las personas que amamos.”</p>
       </section>
+
+      <!-- SECCIÓN DETALLE DE REGALO / LLUVIA DE SOBRES (MISMO ESTILO GATSBY ART DÉCO) -->
+      <section class="gift-section" id="regalo" aria-labelledby="gift-title">
+        <div class="gala-details-card gift-card">
+          <svg class="gala-frame-svg" viewBox="0 0 800 760" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="giftBorderGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fff0bc" />
+                <stop offset="45%" stop-color="#d4a342" />
+                <stop offset="75%" stop-color="#f9e39e" />
+                <stop offset="100%" stop-color="#b9862a" />
+              </linearGradient>
+            </defs>
+            <rect x="14" y="14" width="772" height="732" fill="none" stroke="url(#giftBorderGold)" stroke-width="2.6" />
+            <rect x="24" y="24" width="752" height="712" fill="none" stroke="url(#giftBorderGold)" stroke-width="1.2" stroke-opacity="0.72" />
+            <g stroke="url(#giftBorderGold)" stroke-width="1.6" fill="none">
+              <polyline points="14,92 92,92 92,14" />
+              <path d="M14,14 L88,36 M14,14 L78,64 M14,14 L64,78 M14,14 L36,88" stroke-opacity="0.82" />
+              <polyline points="786,92 708,92 708,14" />
+              <path d="M786,14 L712,36 M786,14 L722,64 M786,14 L736,78 M786,14 L764,88" stroke-opacity="0.82" />
+              <polyline points="14,668 92,668 92,746" />
+              <path d="M14,746 L88,724 M14,746 L78,696 M14,746 L64,682 M14,746 L36,672" stroke-opacity="0.82" />
+              <polyline points="786,668 708,668 708,746" />
+              <path d="M786,746 L712,724 M786,746 L722,696 M786,746 L736,682 M786,746 L764,672" stroke-opacity="0.82" />
+            </g>
+          </svg>
+
+          <div class="gala-crest gala-crest-top" aria-hidden="true">
+            <svg viewBox="0 0 140 62">
+              <defs>
+                <linearGradient id="giftCrestGold" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#fff4ca" />
+                  <stop offset="55%" stop-color="#deb052" />
+                  <stop offset="100%" stop-color="#9e7122" />
+                </linearGradient>
+              </defs>
+              <polygon points="70,58 14,18 32,8 70,58" fill="url(#giftCrestGold)" />
+              <polygon points="70,58 36,6 54,2 70,58" fill="url(#giftCrestGold)" />
+              <polygon points="70,58 60,1 80,1 70,58" fill="url(#giftCrestGold)" />
+              <polygon points="70,58 86,2 104,6 70,58" fill="url(#giftCrestGold)" />
+              <polygon points="70,58 108,8 126,18 70,58" fill="url(#giftCrestGold)" />
+            </svg>
+          </div>
+
+          <div class="gala-header">
+            <p class="gala-kicker">SUGERENCIA DE REGALO</p>
+            <p class="gala-script">Lluvia de Sobres</p>
+            <h2 id="gift-title" class="gala-title gift-title">TU PRESENCIA ES EL MEJOR REGALO</h2>
+            <div class="gala-diamond-rule" aria-hidden="true">
+              <span></span><i>◇</i><span></span>
+            </div>
+            <p class="gala-quote gift-intro">
+              Si deseas tener un detalle especial con Robert, ponemos a tu disposición los siguientes datos bancarios:
+            </p>
+          </div>
+
+          <div class="gift-bank-grid">
+            <div class="gift-bank-item">
+              <span class="gala-meta-label">Banco</span>
+              <strong>Banco del Pichincha</strong>
+            </div>
+
+            <div class="gift-bank-item">
+              <span class="gala-meta-label">Tipo de cuenta</span>
+              <strong>Cuenta Corriente</strong>
+            </div>
+
+            <div class="gift-bank-item gift-bank-highlight">
+              <span class="gala-meta-label">Número de cuenta</span>
+              <strong class="gift-number">3166918704</strong>
+              <button
+                type="button"
+                class="copy-chip"
+                data-copy="3166918704"
+                data-copy-label="Copiar cuenta"
+              >
+                Copiar cuenta
+              </button>
+            </div>
+
+            <div class="gift-bank-item gift-bank-highlight">
+              <span class="gala-meta-label">Cédula (CC)</span>
+              <strong class="gift-number">1302464076</strong>
+              <button
+                type="button"
+                class="copy-chip"
+                data-copy="1302464076"
+                data-copy-label="Copiar cédula"
+              >
+                Copiar cédula
+              </button>
+            </div>
+
+            <div class="gift-bank-item gift-bank-full">
+              <span class="gala-meta-label">A nombre de</span>
+              <strong>Robert Chávez Ponce</strong>
+            </div>
+          </div>
+
+          <div class="event-details-cta">
+            <button
+              type="button"
+              class="button button-gold"
+              data-copy="Banco del Pichincha - Cuenta Corriente: 3166918704 - Titular: Robert Chávez Ponce - CC: 1302464076"
+              data-copy-label="Copiar todos los datos"
+            >
+              Copiar todos los datos
+            </button>
+          </div>
+
+          <div class="gala-crest gala-crest-bottom" aria-hidden="true">
+            <svg viewBox="0 0 140 62">
+              <polygon points="70,4 14,44 32,54 70,4" fill="url(#giftCrestGold)" />
+              <polygon points="70,4 36,56 54,60 70,4" fill="url(#giftCrestGold)" />
+              <polygon points="70,4 60,61 80,61 70,4" fill="url(#giftCrestGold)" />
+              <polygon points="70,4 86,60 104,56 70,4" fill="url(#giftCrestGold)" />
+              <polygon points="70,4 108,54 126,44 70,4" fill="url(#giftCrestGold)" />
+            </svg>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="footer">
@@ -364,7 +486,7 @@
     </footer>
 
     <audio id="background-music" src="assets/vivir-mi-vida-violin-piano.mp3" loop preload="auto"></audio>
-    <script src="config.js?v=20261205d"></script>
-    <script src="script.js?v=20261205d"></script>
+    <script src="config.js?v=20261205e"></script>
+    <script src="script.js?v=20261205e"></script>
   </body>
 </html>

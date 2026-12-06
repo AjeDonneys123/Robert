@@ -882,11 +882,42 @@ if (tributeForm) {
   });
 }
 
+function setupCopyButtons() {
+  document.querySelectorAll("[data-copy]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const value = btn.dataset.copy || "";
+      const original = btn.dataset.copyLabel || btn.textContent.trim();
+      if (!value) return;
+
+      try {
+        await navigator.clipboard.writeText(value);
+      } catch {
+        const temp = document.createElement("textarea");
+        temp.value = value;
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.append(temp);
+        temp.select();
+        document.execCommand("copy");
+        temp.remove();
+      }
+
+      btn.classList.add("is-copied");
+      btn.textContent = "¡Copiado! ✓";
+      window.setTimeout(() => {
+        btn.classList.remove("is-copied");
+        btn.textContent = original;
+      }, 2200);
+    });
+  });
+}
+
 initChampagneBubbles();
 setupEnvelopeAndMusic();
 renderContent();
 initCountdown();
 setupRsvp();
+setupCopyButtons();
 setupTabs();
 setupWallFilters();
 loadTributes();
