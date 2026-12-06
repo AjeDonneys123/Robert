@@ -664,6 +664,69 @@ main > section {
 }
 
 /* ============================================================
+   SUNO SPOTLIGHT PLAYER (CANCIÓN ORIGINAL PARA ROBERT)
+   ============================================================ */
+.suno-spotlight-section {
+  padding-top: clamp(2rem, 4vw, 3.2rem);
+  padding-bottom: clamp(2.4rem, 4.5vw, 3.6rem);
+  background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(217, 176, 92, 0.1), transparent 72%);
+}
+
+.suno-spotlight-card {
+  width: min(860px, 100%);
+  margin: 0 auto;
+  padding: clamp(1.4rem, 3.5vw, 2.3rem);
+  background: linear-gradient(160deg, rgba(22, 17, 11, 0.97), rgba(8, 7, 5, 0.98));
+  box-shadow:
+    0 24px 68px rgba(0, 0, 0, 0.8),
+    0 0 38px rgba(217, 176, 92, 0.1);
+}
+
+.suno-spotlight-head {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  margin-bottom: 1.35rem;
+}
+
+.suno-spotlight-head h2 {
+  margin: 0;
+  font-family: "Cinzel", serif;
+  font-size: clamp(1.45rem, 3.2vw, 2.15rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--gold-bright);
+  line-height: 1.2;
+}
+
+.suno-spotlight-head p:last-child {
+  margin: 0.65rem auto 0;
+  max-width: 56ch;
+  color: var(--ivory-soft);
+  font-size: 0.94rem;
+  font-weight: 300;
+}
+
+.suno-embed-wrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 240px;
+  border: 1px solid var(--gold-line-strong);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #0a0907;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+}
+
+.suno-embed-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+/* ============================================================
    RSVP SECTION
    ============================================================ */
 .rsvp-section {
@@ -1246,6 +1309,11 @@ main > section {
 .tribute-music-embed.is-spotify {
   aspect-ratio: auto;
   height: 152px;
+}
+
+.tribute-music-embed.is-suno {
+  aspect-ratio: auto;
+  height: 240px;
 }
 
 .tribute-music-embed iframe {

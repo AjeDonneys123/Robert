@@ -481,6 +481,20 @@ function createGuestMusicEmbed(url, title) {
     return wrap;
   }
 
+  const sunoMatch = text.match(/suno\.com\/(?:song|embed)\/([a-f0-9-]{36})/i);
+  if (sunoMatch) {
+    const wrap = document.createElement("div");
+    wrap.className = "tribute-music-embed is-suno";
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://suno.com/embed/${sunoMatch[1]}`;
+    iframe.title = title || "Canción en Suno";
+    iframe.loading = "lazy";
+    iframe.allow = "autoplay; encrypted-media; fullscreen";
+    iframe.allowFullscreen = true;
+    wrap.append(iframe);
+    return wrap;
+  }
+
   const spMatch = text.match(/open\.spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/);
   if (spMatch) {
     const wrap = document.createElement("div");
