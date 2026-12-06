@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Fotos, la baraja de su vida y Muro de Homenajes para los 65 años de Robert." />
+    <title>Robert · 65 Años · Fotos y Muro de Homenajes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Josefin+Sans:wght@300;400;500;600&family=Poiret+One&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css?v=20261205d" />
+  </head>
+  <body class="letter-revealed subpage-homenaje">
+    <!-- Control flotante discreto para música ambiental -->
+    <button
+      id="music-fab"
+      class="music-fab hidden"
+      type="button"
+      aria-label="Pausar o reproducir música ambiental"
+      aria-pressed="false"
+    >
+      <span class="music-bars" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </span>
+      <span class="music-fab-label">Reproducir música</span>
+    </button>
+
+    <!-- Efecto ambiental sutil: burbujas de champaña -->
+    <canvas id="champagne-bubbles" class="champagne-canvas" aria-hidden="true"></canvas>
+
+    <!-- Navegación superior -->
+    <nav class="top-nav" aria-label="Navegación principal">
+      <a class="monogram" href="index.html?abierto=1" aria-label="Volver a la invitación">
+        <span>R</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html?abierto=1">← Invitación</a>
+        <a href="#recuerdos">La Baraja</a>
+        <a href="#homenaje">Muro de Homenajes</a>
+        <a class="nav-link-accent" href="#agregar-homenaje">+ Dejar homenaje</a>
+      </div>
+    </nav>
+
+    <!-- CABECERA ART DÉCO DE LA PÁGINA DE FOTOS Y HOMENAJES -->
+    <header class="subpage-hero">
+      <div class="subpage-hero-inner">
+        <p class="gala-kicker">LA FAMILIA CHÁVEZ CEDEÑO · 65 AÑOS</p>
+        <p class="gala-script">Recuerdos y Homenajes</p>
+        <h1 class="gala-title">LA HISTORIA DE ROBERT</h1>
+        <div class="gala-diamond-rule" aria-hidden="true">
+          <span></span><i>◇</i><span></span>
+        </div>
+        <p class="gala-quote">
+          “Los recuerdos más valiosos viven en las fotos y en las palabras de quienes caminaron a nuestro lado.”
+        </p>
+
+        <div class="subpage-hero-actions">
+          <a class="button button-gold" href="#agregar-homenaje">Dejar un homenaje</a>
+          <a class="detail-action-link" href="index.html?abierto=1#rsvp">← Confirmar asistencia</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- SECCIÓN LA BARAJA DE SU VIDA (13 CARTAS A -> K) -->
+      <section class="memory-section" id="recuerdos">
+        <div class="section-heading">
+          <p class="eyebrow">La Baraja de su Vida</p>
+          <h2>Una Carta, Una Historia</h2>
+          <div class="deco-rule small" aria-hidden="true"><span></span><i>♣</i><span></span></div>
+          <p>Del As al Rey: trece cartas que recorren los grandes momentos y la historia de Robert.</p>
+        </div>
+        <div id="memory-deck" class="memory-deck" aria-label="Etapas de la vida de Robert"></div>
+      </section>
+
+      <section class="inspirational-break" aria-label="Mensaje de homenaje">
+        <span aria-hidden="true">♦</span>
+        <p>“Cada etapa deja una historia; cada historia, una razón para brindar.”</p>
+      </section>
+
+      <!-- SECCIÓN ÁLBUM HOMENAJE: MURO DESTACADO ARRIBA + FORMULARIO DEBAJO -->
+      <section class="contribution-section" id="homenaje">
+        <div class="section-heading">
+          <p class="eyebrow">Libro de Oro · Homenajes</p>
+          <h2>Muro de Homenajes</h2>
+          <div class="deco-rule small" aria-hidden="true"><span></span><i>♠</i><span></span></div>
+          <p>Las palabras, fotos y canciones que familiares y amigos ya han dedicado a Robert en sus 65 años.</p>
+        </div>
+
+        <!-- ESPACIO DESTACADO DE HOMENAJES YA ENVIADOS -->
+        <div class="deco-panel tribute-wall-shell">
+          <span class="deco-corner tl" aria-hidden="true"></span>
+          <span class="deco-corner tr" aria-hidden="true"></span>
+          <span class="deco-corner bl" aria-hidden="true"></span>
+          <span class="deco-corner br" aria-hidden="true"></span>
+
+          <div class="wall-toolbar">
+            <div class="wall-meta">
+              <span class="wall-badge" id="tribute-count">Cargando homenajes…</span>
+            </div>
+            <div class="wall-filters" role="group" aria-label="Filtrar homenajes">
+              <button class="wall-filter active" type="button" data-filter="all">Todos</button>
+              <button class="wall-filter" type="button" data-filter="mensaje">♦ Mensajes</button>
+              <button class="wall-filter" type="button" data-filter="foto">♠ Fotos</button>
+              <button class="wall-filter" type="button" data-filter="musica">♥ Canciones</button>
+            </div>
+            <a class="wall-jump-btn" href="#agregar-homenaje">+ Agregar mi homenaje</a>
+          </div>
+
+          <div id="tribute-wall" class="wall-grid" aria-live="polite">
+            <p class="wall-empty">Cargando los homenajes enviados para Robert…</p>
+          </div>
+        </div>
+
+        <!-- ESPACIO DEBAJO PARA AGREGAR MI HOMENAJE -->
+        <div class="add-tribute-heading" id="agregar-homenaje">
+          <p class="eyebrow">Sé Parte del Homenaje</p>
+          <h3>Agrega tu Homenaje para Robert</h3>
+          <p>Comparte una foto, dedica una canción o escribe unas palabras: aparecerá inmediatamente en el muro de arriba.</p>
+        </div>
+
+        <div class="deco-panel form-shell">
+          <span class="deco-corner tl" aria-hidden="true"></span>
+          <span class="deco-corner tr" aria-hidden="true"></span>
+          <span class="deco-corner bl" aria-hidden="true"></span>
+          <span class="deco-corner br" aria-hidden="true"></span>
+
+          <div class="tabs" role="tablist" aria-label="Tipo de aporte">
+            <button class="tab active" type="button" role="tab" aria-selected="true" data-type="mensaje">♦ Mensaje</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-type="foto">♠ Foto</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-type="musica">♥ Canción</button>
+          </div>
+
+          <form id="tribute-form">
+            <input type="hidden" name="type" id="tribute-type" value="mensaje" />
+
+            <label>
+              Tu nombre
+              <input name="name" type="text" autocomplete="name" maxlength="80" required placeholder="¿Quién envía este recuerdo?" />
+            </label>
+
+            <div class="conditional-field hidden" data-for="foto">
+              <label class="upload-box">
+                <span>Foto para el álbum</span>
+                <input id="photo-file" name="photo" type="file" accept="image/*" />
+                <strong>Seleccionar imagen desde tu teléfono</strong>
+                <small>JPG, PNG o HEIC convertido · Máximo 8 MB</small>
+              </label>
+            </div>
+
+            <div class="conditional-field hidden" data-for="musica">
+              <label>
+                Enlace de YouTube o Spotify
+                <input name="musicUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+              </label>
+            </div>
+
+            <label>
+              <span id="message-label">Tu mensaje para Robert</span>
+              <textarea name="message" rows="4" maxlength="1000" placeholder="Cuéntanos un recuerdo, una frase o un deseo para Robert..."></textarea>
+            </label>
+
+            <button class="button button-gold button-full" type="submit">Publicar homenaje para Robert</button>
+            <p id="form-status" class="form-status" role="status"></p>
+          </form>
+        </div>
+
+        <div class="subpage-back-row">
+          <a class="detail-action-link" href="index.html?abierto=1">← Volver a la invitación y confirmar asistencia</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="deco-rule small" aria-hidden="true"><span></span><i>♦</i><span></span></div>
+      <p>Robert · 65 Años</p>
+      <p class="footer-sub">La Familia Chávez Cedeño · Hotel Oro Verde Portoviejo</p>
+    </footer>
+
+    <audio id="background-music" src="assets/vivir-mi-vida-violin-piano.mp3" loop preload="auto"></audio>
+    <script src="config.js?v=20261205d"></script>
+    <script src="script.js?v=20261205d"></script>
+  </body>
+</html>

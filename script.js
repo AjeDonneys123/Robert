@@ -200,9 +200,16 @@ function setupEnvelopeAndMusic() {
 
   window.stopBackgroundMusic = stopBackgroundMusic;
 
-  if (!overlay || !trigger) {
+  const skipEnvelope = new URLSearchParams(window.location.search).get("abierto") === "1";
+
+  if (!overlay || !trigger || skipEnvelope) {
+    if (overlay) overlay.classList.add("hidden");
     document.body.classList.remove("envelope-locked");
     document.body.classList.add("letter-revealed");
+    if (musicFab && backgroundMusic) {
+      musicFab.classList.remove("hidden");
+      updateMusicFabUI(false);
+    }
     return;
   }
 

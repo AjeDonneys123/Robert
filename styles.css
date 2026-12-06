@@ -608,6 +608,97 @@ body.letter-revealed .fullscreen-letter-frame {
   color: var(--gold-bright);
 }
 
+.nav-links a.nav-link-accent {
+  padding: 0.34rem 0.8rem;
+  border: 1px solid var(--gold-line-strong);
+  border-radius: 999px;
+  background: rgba(217, 169, 73, 0.14);
+  color: var(--gold-bright);
+}
+
+.nav-links a.nav-link-accent:hover {
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: #060a14;
+}
+
+/* ============================================================
+   BRIDGE TO PAGE 2 + SUBPAGE HERO (HOMENAJE.HTML)
+   ============================================================ */
+.tribute-bridge-section {
+  background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(217, 169, 73, 0.1), transparent 72%);
+}
+
+.tribute-bridge-card {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: clamp(2rem, 5vw, 3.2rem) clamp(1.5rem, 4vw, 2.8rem);
+  text-align: center;
+  background: linear-gradient(180deg, rgba(10, 18, 34, 0.94), rgba(5, 9, 18, 0.98));
+}
+
+.tribute-bridge-card h2 {
+  margin: 0;
+  font-family: "Cinzel", serif;
+  font-size: clamp(1.6rem, 3.8vw, 2.45rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.tribute-bridge-copy {
+  margin: 0 auto 1.7rem;
+  max-width: 52ch;
+  color: var(--ivory-soft);
+  font-size: 1.02rem;
+  font-weight: 300;
+}
+
+.tribute-bridge-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.subpage-hero {
+  position: relative;
+  z-index: 2;
+  padding: clamp(3rem, 7vw, 5rem) clamp(1rem, 4vw, 2rem) clamp(2.2rem, 5vw, 3.6rem);
+  text-align: center;
+  background:
+    linear-gradient(125deg, rgba(248, 212, 130, 0.12) 0%, transparent 32%),
+    linear-gradient(235deg, rgba(248, 212, 130, 0.12) 0%, transparent 32%),
+    radial-gradient(ellipse 75% 65% at 50% 100%, rgba(217, 169, 73, 0.14), transparent 68%),
+    linear-gradient(180deg, #060d1b 0%, #040811 100%);
+  border-bottom: 1px solid rgba(217, 169, 73, 0.22);
+}
+
+.subpage-hero-inner {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.subpage-hero-actions {
+  margin-top: 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem 1.2rem;
+}
+
+.subpage-back-row {
+  margin-top: 2.2rem;
+  display: flex;
+  justify-content: center;
+}
+
 /* ============================================================
    TRÍPTICO CASINO NIGHT (EXACT MATCH TO SCREEN 2)
    ============================================================ */

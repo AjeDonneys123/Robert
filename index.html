@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Josefin+Sans:wght@300;400;500;600&family=Poiret+One&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=20261205c" />
+    <link rel="stylesheet" href="styles.css?v=20261205d" />
   </head>
   <body class="envelope-locked">
     <!-- Control flotante discreto para pausar o reanudar Vivir mi vida -->
@@ -137,8 +137,7 @@
         <a href="#carta-principal">La Carta</a>
         <a href="#inicio">Detalles</a>
         <a href="#rsvp">Asistencia</a>
-        <a href="#recuerdos">La Baraja</a>
-        <a href="#homenaje">Álbum</a>
+        <a class="nav-link-accent" href="homenaje.html">Fotos y Homenajes →</a>
       </div>
     </nav>
 
@@ -354,111 +353,30 @@
       </section>
 
       <section class="inspirational-break" aria-label="Mensaje sobre compartir">
-        <span aria-hidden="true">♣</span>
+        <span aria-hidden="true">♦</span>
         <p>“La mejor celebración es aquella que compartimos con las personas que amamos.”</p>
       </section>
 
-      <!-- SECCIÓN LA BARAJA DE SU VIDA (13 CARTAS A -> K) -->
-      <section class="memory-section" id="recuerdos">
-        <div class="section-heading">
-          <p class="eyebrow">La Baraja de su Vida</p>
-          <h2>Una Carta, Una Historia</h2>
-          <div class="deco-rule small" aria-hidden="true"><span></span><i>♣</i><span></span></div>
-          <p>Del As al Rey: trece cartas que recorren los grandes momentos y la historia de Robert.</p>
-        </div>
-        <div id="memory-deck" class="memory-deck" aria-label="Etapas de la vida de Robert"></div>
-      </section>
-
-      <section class="inspirational-break" aria-label="Mensaje de homenaje">
-        <span aria-hidden="true">♦</span>
-        <p>“Los recuerdos más valiosos viven en las palabras de quienes caminaron a nuestro lado.”</p>
-      </section>
-
-      <!-- SECCIÓN ÁLBUM HOMENAJE: MURO DESTACADO ARRIBA + FORMULARIO DEBAJO -->
-      <section class="contribution-section" id="homenaje">
-        <div class="section-heading">
-          <p class="eyebrow">Libro de Oro · Homenajes</p>
-          <h2>Muro de Homenajes</h2>
-          <div class="deco-rule small" aria-hidden="true"><span></span><i>♠</i><span></span></div>
-          <p>Las palabras, fotos y canciones que familiares y amigos ya han dedicado a Robert en sus 65 años.</p>
-        </div>
-
-        <!-- ESPACIO DESTACADO DE HOMENAJES YA ENVIADOS -->
-        <div class="deco-panel tribute-wall-shell">
+      <!-- ENLACE A LA PÁGINA 2: FOTOS Y MURO DE HOMENAJES -->
+      <section class="tribute-bridge-section" aria-labelledby="bridge-title">
+        <div class="deco-panel tribute-bridge-card">
           <span class="deco-corner tl" aria-hidden="true"></span>
           <span class="deco-corner tr" aria-hidden="true"></span>
           <span class="deco-corner bl" aria-hidden="true"></span>
           <span class="deco-corner br" aria-hidden="true"></span>
 
-          <div class="wall-toolbar">
-            <div class="wall-meta">
-              <span class="wall-badge" id="tribute-count">Cargando homenajes…</span>
-            </div>
-            <div class="wall-filters" role="group" aria-label="Filtrar homenajes">
-              <button class="wall-filter active" type="button" data-filter="all">Todos</button>
-              <button class="wall-filter" type="button" data-filter="mensaje">♦ Mensajes</button>
-              <button class="wall-filter" type="button" data-filter="foto">♠ Fotos</button>
-              <button class="wall-filter" type="button" data-filter="musica">♥ Canciones</button>
-            </div>
-            <a class="wall-jump-btn" href="#agregar-homenaje">+ Agregar mi homenaje</a>
+          <p class="eyebrow">Recuerdos · Libro de Oro</p>
+          <h2 id="bridge-title">Fotos y Muro de Homenajes</h2>
+          <div class="gala-diamond-rule compact" aria-hidden="true">
+            <span></span><i>◇</i><span></span>
           </div>
-
-          <div id="tribute-wall" class="wall-grid" aria-live="polite">
-            <p class="wall-empty">Cargando los homenajes enviados para Robert…</p>
+          <p class="tribute-bridge-copy">
+            Recorre las 13 cartas de la historia de Robert, lee las dedicatorias de familiares y amigos, y deja tu propia foto o mensaje para sus 65 años.
+          </p>
+          <div class="tribute-bridge-actions">
+            <a class="button button-gold" href="homenaje.html">Ver fotos y Muro de Homenajes →</a>
+            <a class="detail-action-link" href="homenaje.html#agregar-homenaje">+ Dejar mi homenaje ahora</a>
           </div>
-        </div>
-
-        <!-- ESPACIO DEBAJO PARA AGREGAR MI HOMENAJE -->
-        <div class="add-tribute-heading" id="agregar-homenaje">
-          <p class="eyebrow">Sé Parte del Homenaje</p>
-          <h3>Agrega tu Homenaje para Robert</h3>
-          <p>Comparte una foto, dedica una canción o escribe unas palabras: aparecerá inmediatamente en el muro de arriba.</p>
-        </div>
-
-        <div class="deco-panel form-shell">
-          <span class="deco-corner tl" aria-hidden="true"></span>
-          <span class="deco-corner tr" aria-hidden="true"></span>
-          <span class="deco-corner bl" aria-hidden="true"></span>
-          <span class="deco-corner br" aria-hidden="true"></span>
-
-          <div class="tabs" role="tablist" aria-label="Tipo de aporte">
-            <button class="tab active" type="button" role="tab" aria-selected="true" data-type="mensaje">♦ Mensaje</button>
-            <button class="tab" type="button" role="tab" aria-selected="false" data-type="foto">♠ Foto</button>
-            <button class="tab" type="button" role="tab" aria-selected="false" data-type="musica">♥ Canción</button>
-          </div>
-
-          <form id="tribute-form">
-            <input type="hidden" name="type" id="tribute-type" value="mensaje" />
-
-            <label>
-              Tu nombre
-              <input name="name" type="text" autocomplete="name" maxlength="80" required placeholder="¿Quién envía este recuerdo?" />
-            </label>
-
-            <div class="conditional-field hidden" data-for="foto">
-              <label class="upload-box">
-                <span>Foto para el álbum</span>
-                <input id="photo-file" name="photo" type="file" accept="image/*" />
-                <strong>Seleccionar imagen desde tu teléfono</strong>
-                <small>JPG, PNG o HEIC convertido · Máximo 8 MB</small>
-              </label>
-            </div>
-
-            <div class="conditional-field hidden" data-for="musica">
-              <label>
-                Enlace de YouTube o Spotify
-                <input name="musicUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
-              </label>
-            </div>
-
-            <label>
-              <span id="message-label">Tu mensaje para Robert</span>
-              <textarea name="message" rows="4" maxlength="1000" placeholder="Cuéntanos un recuerdo, una frase o un deseo para Robert..."></textarea>
-            </label>
-
-            <button class="button button-gold button-full" type="submit">Publicar homenaje para Robert</button>
-            <p id="form-status" class="form-status" role="status"></p>
-          </form>
         </div>
       </section>
     </main>
@@ -470,7 +388,7 @@
     </footer>
 
     <audio id="background-music" src="assets/vivir-mi-vida-violin-piano.mp3" loop preload="auto"></audio>
-    <script src="config.js?v=20261205c"></script>
-    <script src="script.js?v=20261205c"></script>
+    <script src="config.js?v=20261205d"></script>
+    <script src="script.js?v=20261205d"></script>
   </body>
 </html>
