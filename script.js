@@ -140,15 +140,22 @@ function setupBackgroundMusic() {
     backgroundMusic.currentTime = 0;
   };
 
-  const startBackgroundMusic = () => {
-    if (!anotherMediaStarted && backgroundMusic.paused) {
-      backgroundMusic.play().catch(() => {});
-    }
+  const removeStartListeners = () => {
+    document.removeEventListener("pointerdown", startBackgroundMusic, true);
+    document.removeEventListener("click", startBackgroundMusic, true);
+    document.removeEventListener("keydown", startBackgroundMusic, true);
   };
 
-  backgroundMusic.play().catch(() => {});
-  document.addEventListener("pointerdown", startBackgroundMusic, { once: true, capture: true });
-  document.addEventListener("keydown", startBackgroundMusic, { once: true, capture: true });
+  const startBackgroundMusic = () => {
+    if (anotherMediaStarted || !backgroundMusic.paused) return;
+    backgroundMusic.volume = 0.45;
+    backgroundMusic.play().then(removeStartListeners).catch(() => {});
+  };
+
+  startBackgroundMusic();
+  document.addEventListener("pointerdown", startBackgroundMusic, true);
+  document.addEventListener("click", startBackgroundMusic, true);
+  document.addEventListener("keydown", startBackgroundMusic, true);
 
   document.addEventListener("play", (event) => {
     if (event.target !== backgroundMusic) stopBackgroundMusic();
