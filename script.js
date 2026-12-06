@@ -8,7 +8,6 @@ const photoInput = document.querySelector("#photo-file");
 const rsvpForm = document.querySelector("#rsvp-form");
 const rsvpStatus = document.querySelector("#rsvp-status");
 const rsvpAttendanceInput = document.querySelector("#rsvp-attendance");
-const rsvpGuestsField = document.querySelector("#rsvp-guests-field");
 
 const setText = (selector, value) => {
   const el = document.querySelector(selector);
@@ -379,9 +378,6 @@ function setupRsvp() {
         item.setAttribute("aria-pressed", String(active));
       });
 
-      if (rsvpGuestsField) {
-        rsvpGuestsField.classList.toggle("hidden", choice !== "willAttend");
-      }
       setRsvpStatus("");
     });
   });
@@ -393,7 +389,6 @@ function setupRsvp() {
     const data = new FormData(rsvpForm);
     const name = String(data.get("name") || "").trim();
     const attendance = String(data.get("attendance") || "willAttend");
-    const guests = String(data.get("guests") || "1");
     const note = String(data.get("note") || "").trim();
 
     if (!name) {
@@ -415,7 +410,7 @@ function setupRsvp() {
         type: "rsvp",
         name,
         attendance,
-        guests: attendance === "willAttend" ? guests : "0",
+        guests: attendance === "willAttend" ? "1" : "0",
         note,
       };
 
@@ -433,7 +428,6 @@ function setupRsvp() {
         item.classList.toggle("active", isYes);
         item.setAttribute("aria-pressed", String(isYes));
       });
-      if (rsvpGuestsField) rsvpGuestsField.classList.remove("hidden");
 
       setRsvpStatus(
         attendance === "willAttend"
