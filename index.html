@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Josefin+Sans:wght@300;400;500;600&family=Poiret+One&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=20261205e" />
+    <link rel="stylesheet" href="styles.css?v=20261209a" />
   </head>
   <body class="envelope-locked">
     <!-- Control flotante discreto para pausar o reanudar Vivir mi vida -->
@@ -36,6 +36,12 @@
       <div class="envelope-stage">
         <p class="envelope-kicker">La Familia Chávez Cedeño</p>
 
+        <div id="envelope-recipient" class="envelope-recipient hidden" aria-live="polite">
+          <span class="envelope-recipient-label">Invitación especial para</span>
+          <strong id="envelope-recipient-name" class="envelope-recipient-name"></strong>
+          <span id="envelope-recipient-passes" class="envelope-recipient-passes hidden"></span>
+        </div>
+
         <button
           id="envelope-trigger"
           class="envelope-button"
@@ -47,7 +53,7 @@
 
             <!-- Carta interior que sale al abrir el sobre -->
             <span class="envelope-letter-preview">
-              <img src="assets/design/invitacion-robert.jpg" alt="" />
+              <img id="envelope-letter-img" src="assets/design/invitacion-robert.jpg" alt="" />
             </span>
 
             <!-- Bolsillo frontal horizontal con pliegues dorados -->
@@ -70,8 +76,9 @@
                 <rect x="18" y="18" width="564" height="344" fill="none" stroke="url(#envGold)" stroke-width="1" stroke-opacity="0.4" />
               </svg>
               <span class="envelope-pocket-inscription">
-                <em>Invitación Especial</em>
-                <strong>Robert · 65 Años</strong>
+                <em id="envelope-pocket-kicker">Invitación Especial</em>
+                <strong id="envelope-pocket-name">Robert · 65 Años</strong>
+                <span id="envelope-pocket-passes" class="envelope-pocket-passes hidden"></span>
               </span>
             </span>
 
@@ -117,6 +124,7 @@
     <section class="fullscreen-letter" id="carta-principal" aria-label="Invitación oficial de los 65 años de Robert">
       <div class="fullscreen-letter-frame">
         <img
+          id="fullscreen-letter-img"
           src="assets/design/invitacion-robert.jpg"
           alt="La Familia Chávez Cedeño te invita a celebrar la vida de Robert, 65 años. Un nuevo capítulo para seguir coleccionando historias, afectos y grandes momentos."
           class="fullscreen-letter-img"
@@ -206,6 +214,11 @@
 
           <!-- Encabezado estilo carta de portada -->
           <div class="gala-header">
+            <div id="guest-welcome-banner" class="guest-welcome-banner hidden">
+              <span class="guest-welcome-label">Invitación reservada para</span>
+              <strong id="guest-welcome-name" class="guest-welcome-name"></strong>
+              <span id="guest-welcome-passes" class="guest-welcome-passes hidden"></span>
+            </div>
             <p class="gala-kicker">LA CELEBRACIÓN</p>
             <p class="gala-script">Una noche para recordar</p>
             <h2 id="event-details-title" class="gala-title">8 DE ENERO DE 2027</h2>
@@ -445,7 +458,8 @@
     </footer>
 
     <audio id="background-music" src="assets/vivir-mi-vida-violin-piano.mp3" loop preload="auto"></audio>
-    <script src="config.js?v=20261205e"></script>
-    <script src="script.js?v=20261205f"></script>
+    <script src="config.js?v=20261209a"></script>
+    <script src="invitados-data.js?v=20261209a"></script>
+    <script src="script.js?v=20261209a"></script>
   </body>
 </html>

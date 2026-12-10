@@ -1,0 +1,1156 @@
+(() => {
+  const root = document.querySelector("#wa-center");
+  if (!root) return;
+
+  const STORAGE_KEY = "don_robert_wa_center_v1";
+  const DEFAULT_PUBLIC_BASE_URL = "https://ajedonneys123.github.io/Robert/";
+  const DEFAULT_TEMPLATE = [
+    "🥂✨ ¡Hola! Te invitamos con mucho cariño a celebrar los *65 años de Robert*.",
+    "",
+    "🎟️ *{nombre}*",
+    "{pases_texto}",
+    "",
+    "📅 8 de enero de 2027 · 18H00",
+    "📍 Hotel Oro Verde Portoviejo",
+    "",
+    "Abre tu sobre e invitación aquí 👇",
+    "{link}"
+  ].join("\n");
+
+  const catalogApi = window.DON_ROBERT_GUESTS_DATA || {
+    guests: [],
+    normalizePhone: (v) => String(v || "").replace(/\D/g, ""),
+    slugify: (v) => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")
+  };
+
+  function detectDefaultBaseUrl() {
+    if (window.location.protocol.startsWith("http") && !["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+      return new URL("./", window.location.href).href;
+    }
+    return DEFAULT_PUBLIC_BASE_URL;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  const saved = loadState();
+
+  function saveState() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          baseUrl: state.baseUrl,
+          template: state.template,
+          includeImage: state.includeImage,
+          delaySeconds: state.delaySeconds,
+          overrides: state.overrides,
+          customGuests: state.customGuests,
+          sendLog: state.sendLog
+        })
+      );
+    } catch (_) {}
+  }
+
+  const state = {
+    baseUrl: saved.baseUrl || detectDefaultBaseUrl(),
+    template: saved.template || DEFAULT_TEMPLATE,
+    includeImage: saved.includeImage !== false,
+    delaySeconds: Number(saved.delaySeconds) >= 2 ? Number(saved.delaySeconds) : 6,
+    overrides: saved.overrides || {},
+    customGuests: Array.isArray(saved.customGuests) ? saved.customGuests : [],
+    sendLog: saved.sendLog || {},
+    selectedIds: new Set(),
+    filter: "all",
+    search: "",
+    extensionReady: document.documentElement.getAttribute("data-robert-wa-extension") === "ready",
+    whatsappOpen: false,
+    whatsappLoggedIn: false,
+    whatsappQrVisible: false,
+    sending: false,
+    stopRequested: false
+  };
+
+  let activeBaseCardImagePromise = null;
+  const generatedCanvasCache = new Map();
+
+  function getBaseCardImage() {
+    if (!activeBaseCardImagePromise) {
+      activeBaseCardImagePromise = new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("No se pudo cargar invitacion-robert.jpg"));
+        img.src = "assets/design/invitacion-robert.jpg";
+      });
+    }
+    return activeBaseCardImagePromise;
+  }
+
+  function getAllGuests() {
+    const merged = catalogApi.guests.map((base) => {
+      const ov = state.overrides[base.id];
+      if (!ov) return { ...base, isModified: false, isCustom: false };
+      const nextName = ov.name !== undefined ? ov.name : base.name;
+      const nextPasses = ov.passes !== undefined ? ov.passes : base.passes;
+      const nextPhone = ov.phone !== undefined ? catalogApi.normalizePhone(ov.phone) : base.phone;
+      const customMessage = ov.customMessage !== undefined ? ov.customMessage : "";
+      const isModified = nextName !== base.name || String(nextPasses ?? "") !== String(base.passes ?? "");
+      return {
+        ...base,
+        name: nextName,
+        passes: nextPasses,
+        phone: nextPhone,
+        customMessage,
+        isModified,
+        isCustom: false
+      };
+    });
+
+    const customs = state.customGuests.map((item) => ({
+      ...item,
+      phone: catalogApi.normalizePhone(item.phone),
+      isModified: true,
+      isCustom: true
+    }));
+
+    return [...merged, ...customs];
+  }
+
+  function formatPassesText(passes) {
+    if (passes === null || passes === undefined || passes === "") return "";
+    const n = Number(passes);
+    if (!Number.isFinite(n) || n <= 0) return "";
+    return n === 1 ? "✨ Pase reservado: 1" : `✨ Pases reservados: ${n}`;
+  }
+
+  function buildGuestPageUrl(guest, { localPreview = false } = {}) {
+    const base = localPreview
+      ? new URL("./index.html", window.location.href).href
+      : (state.baseUrl || DEFAULT_PUBLIC_BASE_URL).trim();
+
+    let url;
+    try {
+      url = new URL(base);
+    } catch {
+      url = new URL(DEFAULT_PUBLIC_BASE_URL);
+    }
+
+    if (!guest.isCustom && !guest.isModified) {
+      url.searchParams.set("g", guest.id);
+    } else {
+      url.searchParams.set("invitado", guest.name);
+      if (guest.passes !== null && guest.passes !== undefined && Number(guest.passes) > 0) {
+        url.searchParams.set("pases", String(Number(guest.passes)));
+      }
+    }
+    return url.toString();
+  }
+
+  function buildGuestMessage(guest) {
+    const link = buildGuestPageUrl(guest);
+    if (guest.customMessage && guest.customMessage.trim()) {
+      return guest.customMessage
+        .replace(/\{nombre\}/gi, guest.name)
+        .replace(/\{pases\}/gi, guest.passes ? String(guest.passes) : "")
+        .replace(/\{pases_texto\}/gi, formatPassesText(guest.passes))
+        .replace(/\{link\}/gi, link);
+    }
+
+    const passesLine = formatPassesText(guest.passes);
+    const rendered = String(state.template || DEFAULT_TEMPLATE)
+      .replace(/\{nombre\}/gi, guest.name)
+      .replace(/\{pases\}/gi, guest.passes ? String(guest.passes) : "")
+      .replace(/\{pases_texto\}/gi, passesLine)
+      .replace(/\{link\}/gi, link);
+
+    return rendered.replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  function wrapCanvasLines(name) {
+    const clean = String(name || "").trim().replace(/\s+/g, " ");
+    if (clean.length <= 24) {
+      return { lines: [clean], fontSize: clean.length <= 18 ? 31 : 27 };
+    }
+    const words = clean.split(" ");
+    let bestSplit = 1;
+    let bestDiff = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const left = words.slice(0, i).join(" ");
+      const right = words.slice(i).join(" ");
+      const diff = Math.abs(left.length - right.length);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestSplit = i;
+      }
+    }
+    const line1 = words.slice(0, bestSplit).join(" ");
+    const line2 = words.slice(bestSplit).join(" ");
+    const maxLen = Math.max(line1.length, line2.length);
+    const fontSize = maxLen <= 20 ? 27 : maxLen <= 25 ? 24 : 21;
+    return { lines: [line1, line2], fontSize };
+  }
+
+  async function renderGuestCardDataUrl(guest) {
+    const cacheKey = `${guest.id}|${guest.name}|${guest.passes ?? ""}|${guest.isModified ? "m" : "s"}`;
+    if (generatedCanvasCache.has(cacheKey)) {
+      return generatedCanvasCache.get(cacheKey);
+    }
+
+    // If pre-generated static image exists and guest is unmodified, fetch it directly
+    if (!guest.isCustom && !guest.isModified && guest.imageFile) {
+      try {
+        const res = await fetch(guest.imageFile);
+        if (res.ok) {
+          const blob = await res.blob();
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onerror = () => reject(new Error("Error leyendo la imagen"));
+            reader.readAsDataURL(blob);
+          });
+          generatedCanvasCache.set(cacheKey, dataUrl);
+          return dataUrl;
+        }
+      } catch (_) {
+        // Fall through to client-side canvas generation (works even on file://)
+      }
+    }
+
+    // Dynamic Art Deco canvas generation matching the pre-generated cards
+    const baseImg = await getBaseCardImage();
+    const W = 677;
+    const H_HEAD = 216;
+    const H_BASE = 1024;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H_HEAD + H_BASE;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#05070b";
+    ctx.fillRect(0, 0, W, H_HEAD + H_BASE);
+    ctx.drawImage(baseImg, 0, H_HEAD, W, H_BASE);
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H_HEAD);
+    bgGrad.addColorStop(0, "#05070c");
+    bgGrad.addColorStop(0.55, "#0b0f18");
+    bgGrad.addColorStop(1, "#05070b");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H_HEAD);
+
+    // Mask tiny white corner slivers on base image
+    ctx.fillStyle = "#05070b";
+    ctx.beginPath();
+    ctx.moveTo(0, H_HEAD - 1);
+    ctx.lineTo(24, H_HEAD - 1);
+    ctx.lineTo(0, H_HEAD + 24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(W, H_HEAD - 1);
+    ctx.lineTo(W - 24, H_HEAD - 1);
+    ctx.lineTo(W, H_HEAD + 24);
+    ctx.closePath();
+    ctx.fill();
+
+    const goldBorder = ctx.createLinearGradient(0, 0, W, H_HEAD);
+    goldBorder.addColorStop(0, "#fff2c2");
+    goldBorder.addColorStop(0.45, "#d8a744");
+    goldBorder.addColorStop(0.75, "#fae49e");
+    goldBorder.addColorStop(1, "#b9862a");
+
+    ctx.strokeStyle = goldBorder;
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(8, 10, W - 16, H_HEAD - 16);
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.7;
+    ctx.strokeRect(16, 18, W - 32, H_HEAD - 32);
+    ctx.globalAlpha = 1;
+
+    // Top Art Deco corner rays
+    ctx.strokeStyle = goldBorder;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(8, 56);
+    ctx.lineTo(56, 56);
+    ctx.lineTo(56, 10);
+    ctx.moveTo(W - 8, 56);
+    ctx.lineTo(W - 56, 56);
+    ctx.lineTo(W - 56, 10);
+    ctx.stroke();
+
+    const hasPasses = guest.passes !== null && guest.passes !== undefined && Number(guest.passes) > 0;
+    const passesLabel = hasPasses ? (Number(guest.passes) === 1 ? "Pase: 1" : `Pases: ${Number(guest.passes)}`) : "";
+    const { lines, fontSize } = wrapCanvasLines(guest.name);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#d9b263";
+    ctx.font = '600 13.5px "Cinzel", Georgia, serif';
+    ctx.fillText("INVITACIÓN PERSONAL PARA", W / 2, hasPasses ? 48 : 58);
+
+    const goldText = ctx.createLinearGradient(0, 65, 0, 145);
+    goldText.addColorStop(0, "#fff7d6");
+    goldText.addColorStop(0.5, "#f2cf7e");
+    goldText.addColorStop(1, "#c99535");
+    ctx.fillStyle = goldText;
+    ctx.font = `700 ${fontSize}px "Cinzel", Didot, Georgia, serif`;
+
+    const lineHeight = Math.round(fontSize * 1.24);
+    const startY = lines.length === 1 ? (hasPasses ? 102 : 124) : (hasPasses ? 90 : 108);
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, W / 2, startY + idx * lineHeight);
+    });
+
+    if (hasPasses) {
+      const py = lines.length === 1 ? 156 : 168;
+      ctx.fillStyle = "#f8e3a6";
+      ctx.font = 'italic 600 23px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText(passesLabel, W / 2, py);
+
+      ctx.fillStyle = "#e6be67";
+      [248, 429].forEach((cx) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, py - 12);
+        ctx.lineTo(cx + 6, py - 7);
+        ctx.lineTo(cx, py - 2);
+        ctx.lineTo(cx - 6, py - 7);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+
+    // Bottom divider + diamond
+    ctx.strokeStyle = goldBorder;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(78, 194);
+    ctx.lineTo(314, 194);
+    ctx.moveTo(363, 194);
+    ctx.lineTo(W - 78, 194);
+    ctx.stroke();
+
+    ctx.fillStyle = goldText;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 187);
+    ctx.lineTo(W / 2 + 7.5, 194);
+    ctx.lineTo(W / 2, 201);
+    ctx.lineTo(W / 2 - 7.5, 194);
+    ctx.closePath();
+    ctx.fill();
+
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+    generatedCanvasCache.set(cacheKey, dataUrl);
+    return dataUrl;
+  }
+
+  /* ============================================================
+     BRIDGE COMMUNICATION WITH CHROME EXTENSION
+     ============================================================ */
+  const pendingRequests = new Map();
+  let reqCounter = 0;
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window) return;
+    const data = event.data;
+    if (!data || data.source !== "robert-wa-extension") return;
+
+    if (data.type === "ROBERT_WA_EXTENSION_READY") {
+      state.extensionReady = true;
+      refreshExtensionStatus();
+      return;
+    }
+
+    if (data.type === "ROBERT_WA_RESPONSE" && data.requestId) {
+      const resolver = pendingRequests.get(data.requestId);
+      if (resolver) {
+        pendingRequests.delete(data.requestId);
+        resolver(data.response || { ok: false, error: "Sin respuesta." });
+      }
+    }
+  });
+
+  function callExtension(type, payload = null, timeoutMs = 45000) {
+    return new Promise((resolve) => {
+      if (!state.extensionReady && document.documentElement.getAttribute("data-robert-wa-extension") === "ready") {
+        state.extensionReady = true;
+      }
+      if (!state.extensionReady) {
+        resolve({
+          ok: false,
+          code: "NO_EXTENSION",
+          error: "La extensión de Chrome no está instalada o activa en esta pestaña."
+        });
+        return;
+      }
+
+      const requestId = `req-${Date.now()}-${++reqCounter}`;
+      const timer = setTimeout(() => {
+        if (pendingRequests.has(requestId)) {
+          pendingRequests.delete(requestId);
+          resolve({ ok: false, code: "TIMEOUT", error: "Tiempo de espera agotado con la extensión." });
+        }
+      }, timeoutMs);
+
+      pendingRequests.set(requestId, (response) => {
+        clearTimeout(timer);
+        resolve(response);
+      });
+
+      window.postMessage(
+        {
+          source: "robert-wa-page",
+          type,
+          requestId,
+          payload
+        },
+        "*"
+      );
+    });
+  }
+
+  async function refreshExtensionStatus() {
+    if (document.documentElement.getAttribute("data-robert-wa-extension") === "ready") {
+      state.extensionReady = true;
+    }
+    if (!state.extensionReady) {
+      state.whatsappOpen = false;
+      state.whatsappLoggedIn = false;
+      renderStatusPills();
+      return;
+    }
+
+    const res = await callExtension("ROBERT_WA_GET_STATUS", null, 5000);
+    if (res?.ok) {
+      state.whatsappOpen = Boolean(res.whatsappOpen);
+      state.whatsappLoggedIn = Boolean(res.whatsappLoggedIn);
+      state.whatsappQrVisible = Boolean(res.whatsappQrVisible);
+    } else {
+      state.whatsappOpen = false;
+      state.whatsappLoggedIn = false;
+    }
+    renderStatusPills();
+  }
+
+  /* ============================================================
+     DOM REFERENCES & RENDERING
+     ============================================================ */
+  const extPill = root.querySelector("#wa-ext-pill");
+  const waPill = root.querySelector("#wa-tab-pill");
+  const openWaBtn = root.querySelector("#wa-open-tab-btn");
+  const refreshBtn = root.querySelector("#wa-refresh-status-btn");
+  const baseUrlInput = root.querySelector("#wa-base-url");
+  const templateInput = root.querySelector("#wa-template");
+  const includeImageCheckbox = root.querySelector("#wa-include-image");
+  const delayInput = root.querySelector("#wa-delay-seconds");
+  const searchInput = root.querySelector("#wa-search");
+  const filterButtons = Array.from(root.querySelectorAll("[data-wa-filter]"));
+  const selectVisibleBtn = root.querySelector("#wa-select-visible");
+  const clearSelectionBtn = root.querySelector("#wa-clear-selection");
+  const sendSelectedBtn = root.querySelector("#wa-send-selected");
+  const stopSendingBtn = root.querySelector("#wa-stop-sending");
+  const resetLogBtn = root.querySelector("#wa-reset-log");
+  const toggleImportBtn = root.querySelector("#wa-toggle-import");
+  const importPanel = root.querySelector("#wa-import-panel");
+  const importTextarea = root.querySelector("#wa-import-text");
+  const importApplyBtn = root.querySelector("#wa-import-apply");
+  const progressBox = root.querySelector("#wa-progress-box");
+  const progressText = root.querySelector("#wa-progress-text");
+  const progressBar = root.querySelector("#wa-progress-bar");
+  const tableBody = root.querySelector("#wa-guest-tbody");
+  const statsSummary = root.querySelector("#wa-stats-summary");
+
+  // Preview Modal
+  const modal = document.querySelector("#wa-preview-modal");
+  const modalImg = document.querySelector("#wa-modal-img");
+  const modalTitle = document.querySelector("#wa-modal-title");
+  const modalMeta = document.querySelector("#wa-modal-meta");
+  const modalCaption = document.querySelector("#wa-modal-caption");
+  const modalLink = document.querySelector("#wa-modal-link");
+  const modalDownloadBtn = document.querySelector("#wa-modal-download");
+  const modalSendBtn = document.querySelector("#wa-modal-send");
+  const modalCloseBtn = document.querySelector("#wa-modal-close");
+
+  let currentModalGuest = null;
+
+  function renderStatusPills() {
+    if (extPill) {
+      if (state.extensionReady) {
+        extPill.textContent = "Extensión conectada ✓";
+        extPill.className = "wa-pill is-ok";
+      } else {
+        extPill.textContent = "Extensión no instalada";
+        extPill.className = "wa-pill is-warn";
+      }
+    }
+
+    if (waPill) {
+      if (!state.extensionReady) {
+        waPill.textContent = "WhatsApp Web: requiere extensión";
+        waPill.className = "wa-pill is-muted";
+      } else if (!state.whatsappOpen) {
+        waPill.textContent = "WhatsApp Web no abierto";
+        waPill.className = "wa-pill is-err";
+      } else if (state.whatsappQrVisible) {
+        waPill.textContent = "WhatsApp Web: escanea el QR";
+        waPill.className = "wa-pill is-warn";
+      } else if (state.whatsappLoggedIn) {
+        waPill.textContent = "WhatsApp Web conectado ✓";
+        waPill.className = "wa-pill is-ok";
+      } else {
+        waPill.textContent = "WhatsApp Web cargando…";
+        waPill.className = "wa-pill is-warn";
+      }
+    }
+  }
+
+  function getFilteredGuests() {
+    const all = getAllGuests();
+    const q = state.search.trim().toLowerCase();
+
+    return all.filter((guest) => {
+      if (state.filter === "ecuador" && guest.list !== "ecuador") return false;
+      if (state.filter === "internacional" && guest.list !== "internacional") return false;
+      if (state.filter === "pending_excel" && guest.excelSent) return false;
+      if (state.filter === "unsent_here" && state.sendLog[guest.id]?.status === "sent") return false;
+      if (state.filter === "with_phone" && !guest.phone) return false;
+
+      if (q) {
+        const hay = `${guest.id} ${guest.name} ${guest.phone} ${guest.rawPhone} ${guest.country} ${guest.note || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function updateToolbarCounts() {
+    const all = getAllGuests();
+    const validSelected = Array.from(state.selectedIds).filter((id) => {
+      const g = all.find((x) => x.id === id);
+      return g && g.phone;
+    });
+    const sentCount = Object.values(state.sendLog).filter((entry) => entry?.status === "sent").length;
+    const withPhoneCount = all.filter((g) => Boolean(g.phone)).length;
+
+    if (statsSummary) {
+      statsSummary.textContent = `${all.length} invitados · ${withPhoneCount} con teléfono · ${sentCount} enviados desde aquí`;
+    }
+
+    if (sendSelectedBtn) {
+      sendSelectedBtn.textContent = state.sending
+        ? "Enviando…"
+        : `Enviar seleccionados directo (${validSelected.length})`;
+      sendSelectedBtn.disabled = state.sending || validSelected.length === 0;
+    }
+
+    if (stopSendingBtn) {
+      stopSendingBtn.classList.toggle("hidden", !state.sending);
+    }
+  }
+
+  function renderTable() {
+    const visible = getFilteredGuests();
+    updateToolbarCounts();
+
+    if (!tableBody) return;
+    tableBody.innerHTML = "";
+
+    if (visible.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 7;
+      td.className = "wa-empty-row";
+      td.textContent = "No hay invitados que coincidan con este filtro.";
+      tr.appendChild(td);
+      tableBody.appendChild(tr);
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+
+    visible.forEach((guest) => {
+      const tr = document.createElement("tr");
+      tr.dataset.guestId = guest.id;
+      const log = state.sendLog[guest.id];
+      if (log?.status === "sent") tr.classList.add("is-sent");
+      if (log?.status === "error") tr.classList.add("is-error");
+      if (log?.status === "sending") tr.classList.add("is-sending");
+
+      // 1. Checkbox
+      const tdCheck = document.createElement("td");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.className = "wa-checkbox";
+      cb.checked = state.selectedIds.has(guest.id);
+      cb.disabled = !guest.phone || state.sending;
+      cb.addEventListener("change", () => {
+        if (cb.checked) state.selectedIds.add(guest.id);
+        else state.selectedIds.delete(guest.id);
+        updateToolbarCounts();
+      });
+      tdCheck.appendChild(cb);
+
+      // 2. Thumbnail
+      const tdThumb = document.createElement("td");
+      const thumbBtn = document.createElement("button");
+      thumbBtn.type = "button";
+      thumbBtn.className = "wa-thumb-btn";
+      thumbBtn.title = "Ver tarjeta personalizada y mensaje";
+      const thumbImg = document.createElement("img");
+      thumbImg.loading = "lazy";
+      thumbImg.alt = guest.name;
+      thumbImg.src = !guest.isCustom && !guest.isModified && guest.imageFile ? guest.imageFile : "assets/design/invitacion-robert.jpg";
+      thumbBtn.appendChild(thumbImg);
+      thumbBtn.addEventListener("click", () => openPreviewModal(guest));
+      tdThumb.appendChild(thumbBtn);
+
+      // 3. Name + tags
+      const tdName = document.createElement("td");
+      const nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.className = "wa-inline-input wa-name-input";
+      nameInput.value = guest.name;
+      nameInput.addEventListener("change", () => {
+        updateGuestField(guest, "name", nameInput.value.trim() || guest.name);
+      });
+      tdName.appendChild(nameInput);
+
+      const metaRow = document.createElement("div");
+      metaRow.className = "wa-row-tags";
+      metaRow.innerHTML = `<span class="wa-tag">${guest.id.toUpperCase()}</span><span class="wa-tag">${guest.country}</span>`;
+      if (guest.excelSent) {
+        metaRow.innerHTML += `<span class="wa-tag is-excel">Excel: SI</span>`;
+      }
+      if (guest.confirmed !== null && guest.confirmed !== undefined) {
+        metaRow.innerHTML += `<span class="wa-tag ${guest.confirmed === 0 ? "is-zero" : "is-conf"}">Confir: ${guest.confirmed}</span>`;
+      }
+      if (guest.note) {
+        metaRow.innerHTML += `<span class="wa-tag">${guest.note}</span>`;
+      }
+      tdName.appendChild(metaRow);
+
+      // 4. Passes
+      const tdPasses = document.createElement("td");
+      const passesInput = document.createElement("input");
+      passesInput.type = "number";
+      passesInput.min = "0";
+      passesInput.max = "20";
+      passesInput.className = "wa-inline-input wa-passes-input";
+      passesInput.placeholder = "—";
+      passesInput.value = guest.passes ?? "";
+      passesInput.addEventListener("change", () => {
+        const val = passesInput.value.trim();
+        updateGuestField(guest, "passes", val === "" ? null : Number(val));
+      });
+      tdPasses.appendChild(passesInput);
+
+      // 5. Phone
+      const tdPhone = document.createElement("td");
+      const phoneInput = document.createElement("input");
+      phoneInput.type = "text";
+      phoneInput.className = "wa-inline-input wa-phone-input";
+      phoneInput.placeholder = "Sin número";
+      phoneInput.value = guest.phone ? `+${guest.phone}` : "";
+      phoneInput.addEventListener("change", () => {
+        const norm = catalogApi.normalizePhone(phoneInput.value);
+        updateGuestField(guest, "phone", norm);
+        phoneInput.value = norm ? `+${norm}` : "";
+        renderTable();
+      });
+      tdPhone.appendChild(phoneInput);
+
+      // 6. Status
+      const tdStatus = document.createElement("td");
+      const statusBadge = document.createElement("span");
+      statusBadge.className = "wa-status-badge";
+      if (!guest.phone) {
+        statusBadge.textContent = "Sin teléfono";
+        statusBadge.classList.add("is-muted");
+      } else if (log?.status === "sent") {
+        statusBadge.textContent = "Enviado ✓";
+        statusBadge.classList.add("is-ok");
+      } else if (log?.status === "sending") {
+        statusBadge.textContent = "Enviando…";
+        statusBadge.classList.add("is-sending");
+      } else if (log?.status === "error") {
+        statusBadge.textContent = "Error";
+        statusBadge.title = log.error || "";
+        statusBadge.classList.add("is-err");
+      } else {
+        statusBadge.textContent = "Listo";
+        statusBadge.classList.add("is-ready");
+      }
+      tdStatus.appendChild(statusBadge);
+      if (log?.status === "error" && log.error) {
+        const errNote = document.createElement("small");
+        errNote.className = "wa-error-note";
+        errNote.textContent = log.error;
+        tdStatus.appendChild(errNote);
+      }
+
+      // 7. Actions
+      const tdActions = document.createElement("td");
+      tdActions.className = "wa-actions-cell";
+
+      const sendOneBtn = document.createElement("button");
+      sendOneBtn.type = "button";
+      sendOneBtn.className = "wa-btn-send";
+      sendOneBtn.textContent = log?.status === "sent" ? "Reenviar" : "Enviar";
+      sendOneBtn.disabled = !guest.phone || state.sending;
+      sendOneBtn.addEventListener("click", () => sendSingleGuest(guest));
+
+      const previewLinkBtn = document.createElement("a");
+      previewLinkBtn.className = "wa-btn-ghost";
+      previewLinkBtn.href = buildGuestPageUrl(guest, { localPreview: true });
+      previewLinkBtn.target = "_blank";
+      previewLinkBtn.rel = "noreferrer";
+      previewLinkBtn.textContent = "Sobre ↗";
+      previewLinkBtn.title = "Abrir el sobre personalizado de este invitado";
+
+      const jpgBtn = document.createElement("button");
+      jpgBtn.type = "button";
+      jpgBtn.className = "wa-btn-ghost";
+      jpgBtn.textContent = "JPG";
+      jpgBtn.title = "Descargar tarjeta JPG personalizada";
+      jpgBtn.addEventListener("click", () => downloadGuestCard(guest));
+
+      tdActions.append(sendOneBtn, previewLinkBtn, jpgBtn);
+
+      tr.append(tdCheck, tdThumb, tdName, tdPasses, tdPhone, tdStatus, tdActions);
+      fragment.appendChild(tr);
+    });
+
+    tableBody.appendChild(fragment);
+  }
+
+  function updateGuestField(guest, field, value) {
+    if (guest.isCustom) {
+      const target = state.customGuests.find((x) => x.id === guest.id);
+      if (target) target[field] = value;
+    } else {
+      state.overrides[guest.id] = {
+        ...(state.overrides[guest.id] || {}),
+        [field]: value
+      };
+    }
+    saveState();
+  }
+
+  async function downloadGuestCard(guest) {
+    try {
+      const dataUrl = await renderGuestCardDataUrl(guest);
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = guest.imageFilename || `${guest.id}-${catalogApi.slugify(guest.name)}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (err) {
+      alert(err?.message || "No se pudo descargar la imagen.");
+    }
+  }
+
+  async function openPreviewModal(guest) {
+    if (!modal) return;
+    currentModalGuest = guest;
+    modalTitle.textContent = guest.name;
+    const pasesTxt = guest.passes ? `Pases: ${guest.passes}` : "Pases sin definir";
+    const phoneTxt = guest.phone ? `+${guest.phone}` : "Sin teléfono";
+    modalMeta.textContent = `${guest.id.toUpperCase()} · ${guest.country} · ${pasesTxt} · ${phoneTxt}`;
+    modalCaption.textContent = buildGuestMessage(guest);
+    modalLink.href = buildGuestPageUrl(guest, { localPreview: true });
+    modalSendBtn.disabled = !guest.phone || state.sending;
+    modalImg.src = "assets/design/invitacion-robert.jpg";
+    modal.classList.remove("hidden");
+
+    try {
+      const dataUrl = await renderGuestCardDataUrl(guest);
+      if (currentModalGuest?.id === guest.id) {
+        modalImg.src = dataUrl;
+      }
+    } catch (_) {}
+  }
+
+  function closePreviewModal() {
+    if (!modal) return;
+    modal.classList.add("hidden");
+    currentModalGuest = null;
+  }
+
+  async function sendOneViaExtension(guest) {
+    if (!guest.phone) {
+      return { ok: false, error: "Este invitado no tiene número de teléfono." };
+    }
+
+    state.sendLog[guest.id] = { status: "sending", at: Date.now() };
+    renderTable();
+
+    let imageDataUrl = "";
+    if (state.includeImage) {
+      try {
+        imageDataUrl = await renderGuestCardDataUrl(guest);
+      } catch (err) {
+        const error = err?.message || "No se pudo preparar la tarjeta personalizada.";
+        state.sendLog[guest.id] = { status: "error", error, at: Date.now() };
+        saveState();
+        renderTable();
+        return { ok: false, error };
+      }
+    }
+
+    const caption = buildGuestMessage(guest);
+    const filename = guest.imageFilename || `${guest.id}-${catalogApi.slugify(guest.name)}.jpg`;
+
+    const res = await callExtension(
+      "ROBERT_WA_SEND_ONE",
+      {
+        guestId: guest.id,
+        name: guest.name,
+        phone: guest.phone,
+        caption,
+        includeImage: state.includeImage,
+        imageDataUrl,
+        filename
+      },
+      65000
+    );
+
+    if (res?.ok) {
+      state.sendLog[guest.id] = { status: "sent", at: Date.now() };
+    } else {
+      state.sendLog[guest.id] = {
+        status: "error",
+        error: res?.error || "Error desconocido en WhatsApp Web.",
+        at: Date.now()
+      };
+    }
+
+    saveState();
+    renderTable();
+    return res;
+  }
+
+  async function sendSingleGuest(guest) {
+    if (state.sending) return;
+    await refreshExtensionStatus();
+
+    if (!state.extensionReady) {
+      alert("Instala y activa primero la extensión de Chrome (descárgala desde el botón superior) y recarga esta página.");
+      return;
+    }
+    if (!state.whatsappOpen) {
+      alert("WhatsApp Web no está abierto. Haz clic en 'Abrir WhatsApp Web', inicia sesión y vuelve a intentarlo.");
+      return;
+    }
+
+    state.sending = true;
+    state.stopRequested = false;
+    updateToolbarCounts();
+    if (progressBox) progressBox.classList.remove("hidden");
+    if (progressText) progressText.textContent = `Enviando invitación a ${guest.name} (+${guest.phone})…`;
+    if (progressBar) progressBar.style.width = "50%";
+
+    const res = await sendOneViaExtension(guest);
+
+    state.sending = false;
+    if (progressBar) progressBar.style.width = "100%";
+    if (progressText) {
+      progressText.textContent = res?.ok
+        ? `✓ Invitación enviada directamente a ${guest.name}.`
+        : `⚠ ${guest.name}: ${res?.error || "Error al enviar"}`;
+    }
+    updateToolbarCounts();
+  }
+
+  async function sendSelectedBatch() {
+    if (state.sending) return;
+    await refreshExtensionStatus();
+
+    if (!state.extensionReady) {
+      alert("Instala y activa primero la extensión de Chrome y recarga esta página.");
+      return;
+    }
+    if (!state.whatsappOpen) {
+      alert("Abre primero WhatsApp Web (web.whatsapp.com) en una pestaña con sesión iniciada.");
+      return;
+    }
+
+    const all = getAllGuests();
+    const queue = all.filter((g) => state.selectedIds.has(g.id) && g.phone);
+    if (queue.length === 0) return;
+
+    state.sending = true;
+    state.stopRequested = false;
+    updateToolbarCounts();
+    if (progressBox) progressBox.classList.remove("hidden");
+
+    let sentOk = 0;
+    let failed = 0;
+
+    for (let i = 0; i < queue.length; i++) {
+      if (state.stopRequested) break;
+      const guest = queue[i];
+      if (progressText) {
+        progressText.textContent = `(${i + 1}/${queue.length}) Enviando a ${guest.name} (+${guest.phone})…`;
+      }
+      if (progressBar) {
+        progressBar.style.width = `${Math.round((i / queue.length) * 100)}%`;
+      }
+
+      const res = await sendOneViaExtension(guest);
+      if (res?.ok) {
+        sentOk++;
+        state.selectedIds.delete(guest.id);
+      } else {
+        failed++;
+        if (res?.code === "WHATSAPP_NOT_OPEN" || res?.code === "NOT_LOGGED_IN" || res?.code === "NO_EXTENSION") {
+          break;
+        }
+      }
+
+      if (i < queue.length - 1 && !state.stopRequested) {
+        const waitSec = Math.max(2, Number(state.delaySeconds) || 6);
+        if (progressText) {
+          progressText.textContent = `(${i + 1}/${queue.length}) Esperando ${waitSec}s antes del siguiente envío…`;
+        }
+        for (let s = 0; s < waitSec * 4; s++) {
+          if (state.stopRequested) break;
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      }
+    }
+
+    state.sending = false;
+    if (progressBar) progressBar.style.width = "100%";
+    if (progressText) {
+      progressText.textContent = state.stopRequested
+        ? `Envío detenido. Enviados: ${sentOk} · Errores: ${failed}.`
+        : `Lote finalizado. Enviados: ${sentOk} · Errores: ${failed}.`;
+    }
+    updateToolbarCounts();
+    renderTable();
+  }
+
+  function importCustomLines(rawText) {
+    const lines = String(rawText || "")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    if (lines.length === 0) return 0;
+
+    let added = 0;
+    lines.forEach((line) => {
+      // Support:
+      // 1) "Nombre ; Teléfono ; Pases ; Mensaje opcional"
+      // 2) "Nombre | Teléfono | Pases"
+      // 3) "Teléfono : Mensaje" or "Nombre : Mensaje"
+      let name = "";
+      let phone = "";
+      let passes = null;
+      let customMessage = "";
+
+      if (line.includes(";") || line.includes("|") || line.includes("\t")) {
+        const sep = line.includes("\t") ? "\t" : line.includes(";") ? ";" : "|";
+        const parts = line.split(sep).map((p) => p.trim());
+        name = parts[0] || "";
+        phone = catalogApi.normalizePhone(parts[1] || "");
+        passes = parts[2] && !Number.isNaN(Number(parts[2])) ? Number(parts[2]) : null;
+        customMessage = parts[3] || "";
+      } else if (line.includes(":")) {
+        const idx = line.indexOf(":");
+        const left = line.slice(0, idx).trim();
+        const right = line.slice(idx + 1).trim();
+        const leftDigits = catalogApi.normalizePhone(left);
+        if (leftDigits.length >= 9) {
+          phone = leftDigits;
+          name = left;
+        } else {
+          name = left;
+        }
+        customMessage = right;
+      } else {
+        name = line;
+      }
+
+      if (!name) return;
+      const num = state.customGuests.length + 1;
+      const id = `custom-${String(num).padStart(2, "0")}`;
+      state.customGuests.push({
+        id,
+        list: "ecuador",
+        no: num,
+        name,
+        passes,
+        country: "PERSONALIZADO",
+        excelSent: false,
+        confirmed: null,
+        rawPhone: phone,
+        phone,
+        customMessage,
+        note: "Agregado",
+        imageFile: "",
+        imageFilename: `${id}-${catalogApi.slugify(name)}.jpg`
+      });
+      added++;
+    });
+
+    if (added > 0) {
+      saveState();
+      renderTable();
+    }
+    return added;
+  }
+
+  /* ============================================================
+     EVENT BINDINGS
+     ============================================================ */
+  if (baseUrlInput) {
+    baseUrlInput.value = state.baseUrl;
+    baseUrlInput.addEventListener("change", () => {
+      state.baseUrl = baseUrlInput.value.trim() || DEFAULT_PUBLIC_BASE_URL;
+      saveState();
+    });
+  }
+
+  if (templateInput) {
+    templateInput.value = state.template;
+    templateInput.addEventListener("input", () => {
+      state.template = templateInput.value;
+      saveState();
+    });
+  }
+
+  if (includeImageCheckbox) {
+    includeImageCheckbox.checked = state.includeImage;
+    includeImageCheckbox.addEventListener("change", () => {
+      state.includeImage = includeImageCheckbox.checked;
+      saveState();
+    });
+  }
+
+  if (delayInput) {
+    delayInput.value = String(state.delaySeconds);
+    delayInput.addEventListener("change", () => {
+      state.delaySeconds = Math.max(2, Number(delayInput.value) || 6);
+      delayInput.value = String(state.delaySeconds);
+      saveState();
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      state.search = searchInput.value;
+      renderTable();
+    });
+  }
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.filter = btn.dataset.waFilter || "all";
+      filterButtons.forEach((b) => b.classList.toggle("active", b === btn));
+      renderTable();
+    });
+  });
+
+  if (selectVisibleBtn) {
+    selectVisibleBtn.addEventListener("click", () => {
+      getFilteredGuests().forEach((g) => {
+        if (g.phone) state.selectedIds.add(g.id);
+      });
+      renderTable();
+    });
+  }
+
+  if (clearSelectionBtn) {
+    clearSelectionBtn.addEventListener("click", () => {
+      state.selectedIds.clear();
+      renderTable();
+    });
+  }
+
+  if (sendSelectedBtn) {
+    sendSelectedBtn.addEventListener("click", sendSelectedBatch);
+  }
+
+  if (stopSendingBtn) {
+    stopSendingBtn.addEventListener("click", () => {
+      state.stopRequested = true;
+      callExtension("ROBERT_WA_STOP", null, 3000);
+    });
+  }
+
+  if (resetLogBtn) {
+    resetLogBtn.addEventListener("click", () => {
+      if (!confirm("¿Limpiar los estados de envío locales (Enviado / Error)?")) return;
+      state.sendLog = {};
+      saveState();
+      renderTable();
+    });
+  }
+
+  if (openWaBtn) {
+    openWaBtn.addEventListener("click", async () => {
+      if (state.extensionReady) {
+        await callExtension("ROBERT_WA_OPEN_WHATSAPP", null, 5000);
+        setTimeout(refreshExtensionStatus, 1000);
+      } else {
+        window.open("https://web.whatsapp.com/", "_blank", "noopener");
+      }
+    });
+  }
+
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", refreshExtensionStatus);
+  }
+
+  if (toggleImportBtn && importPanel) {
+    toggleImportBtn.addEventListener("click", () => {
+      importPanel.classList.toggle("hidden");
+    });
+  }
+
+  if (importApplyBtn && importTextarea) {
+    importApplyBtn.addEventListener("click", () => {
+      const added = importCustomLines(importTextarea.value);
+      if (added > 0) {
+        importTextarea.value = "";
+        importPanel.classList.add("hidden");
+      }
+    });
+  }
+
+  if (modalCloseBtn) modalCloseBtn.addEventListener("click", closePreviewModal);
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closePreviewModal();
+    });
+  }
+  if (modalDownloadBtn) {
+    modalDownloadBtn.addEventListener("click", () => {
+      if (currentModalGuest) downloadGuestCard(currentModalGuest);
+    });
+  }
+  if (modalSendBtn) {
+    modalSendBtn.addEventListener("click", () => {
+      if (!currentModalGuest) return;
+      const g = currentModalGuest;
+      closePreviewModal();
+      sendSingleGuest(g);
+    });
+  }
+
+  renderStatusPills();
+  renderTable();
+  refreshExtensionStatus();
+  setInterval(() => {
+    if (!state.sending) refreshExtensionStatus();
+  }, 8000);
+})();

@@ -185,6 +185,48 @@ body.envelope-locked {
   transition: opacity 0.45s ease, transform 0.45s ease;
 }
 
+.envelope-recipient {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.32rem;
+  margin-top: -0.55rem;
+  padding: 0.72rem 1.35rem;
+  border: 1px solid rgba(248, 228, 166, 0.36);
+  background: linear-gradient(180deg, rgba(24, 18, 11, 0.88) 0%, rgba(11, 9, 6, 0.92) 100%);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(217, 176, 92, 0.08);
+  text-align: center;
+  max-width: min(540px, 92vw);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.envelope-recipient-label {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: clamp(0.62rem, 1.45vw, 0.72rem);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(248, 228, 166, 0.76);
+}
+
+.envelope-recipient-name {
+  font-family: "Cinzel", serif;
+  font-size: clamp(0.95rem, 2.5vw, 1.32rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.28;
+  color: var(--gold-bright);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+}
+
+.envelope-recipient-passes {
+  font-family: "Cormorant Garamond", serif;
+  font-style: italic;
+  font-size: clamp(0.95rem, 2.1vw, 1.12rem);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #f9e6b3;
+}
+
 .envelope-button {
   position: relative;
   display: block;
@@ -271,13 +313,13 @@ body.envelope-locked {
 
 .envelope-pocket-inscription {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 10%;
+  left: 6%;
+  right: 6%;
+  bottom: 7.5%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.18rem;
+  gap: 0.15rem;
   text-align: center;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
 }
@@ -285,7 +327,7 @@ body.envelope-locked {
 .envelope-pocket-inscription em {
   font-style: normal;
   font-family: "Josefin Sans", sans-serif;
-  font-size: clamp(0.6rem, 1.5vw, 0.74rem);
+  font-size: clamp(0.56rem, 1.4vw, 0.72rem);
   font-weight: 400;
   letter-spacing: 0.28em;
   text-transform: uppercase;
@@ -299,6 +341,22 @@ body.envelope-locked {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--gold-bright);
+}
+
+.envelope-pocket-inscription strong.is-guest-name {
+  font-size: clamp(0.72rem, 1.9vw, 1.02rem);
+  letter-spacing: 0.08em;
+  line-height: 1.24;
+  max-width: 92%;
+}
+
+.envelope-pocket-passes {
+  font-family: "Cormorant Garamond", serif;
+  font-style: italic;
+  font-size: clamp(0.78rem, 1.75vw, 0.96rem);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(248, 228, 166, 0.92);
 }
 
 .envelope-flap {
@@ -425,8 +483,47 @@ body.envelope-locked {
 }
 
 .envelope-overlay.is-opening .envelope-hint,
-.envelope-overlay.is-opening .envelope-kicker {
+.envelope-overlay.is-opening .envelope-kicker,
+.envelope-overlay.is-opening .envelope-recipient {
   opacity: 0;
+}
+
+.guest-welcome-banner {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0 auto 1.35rem;
+  padding: 0.85rem 1.5rem;
+  border: 1px solid rgba(248, 228, 166, 0.42);
+  background: linear-gradient(180deg, rgba(217, 176, 92, 0.12) 0%, rgba(16, 12, 7, 0.65) 100%);
+  text-align: center;
+  max-width: 100%;
+}
+
+.guest-welcome-label {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(248, 228, 166, 0.78);
+}
+
+.guest-welcome-name {
+  font-family: "Cinzel", serif;
+  font-size: clamp(1rem, 2.5vw, 1.32rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+}
+
+.guest-welcome-passes {
+  font-family: "Cormorant Garamond", serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #f9e6b3;
 }
 
 .envelope-overlay.is-opening .envelope-flap {
@@ -2803,5 +2900,628 @@ textarea {
   .envelope-overlay,
   .fullscreen-letter-frame {
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* ============================================================
+   CENTRO DE INVITACIONES WHATSAPP (SOLO EN HOMENAJE.HTML)
+   ============================================================ */
+.wa-center-section {
+  position: relative;
+  z-index: 2;
+  padding: clamp(3rem, 6vw, 5rem) clamp(1rem, 3vw, 2.2rem) clamp(4rem, 7vw, 6rem);
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.wa-center-shell {
+  padding: clamp(1.25rem, 2.8vw, 2.2rem);
+}
+
+.wa-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding-bottom: 1.1rem;
+  margin-bottom: 1.1rem;
+  border-bottom: 1px solid rgba(248, 228, 166, 0.22);
+}
+
+.wa-status-pills,
+.wa-status-actions,
+.wa-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.wa-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid rgba(248, 228, 166, 0.3);
+}
+
+.wa-pill.is-ok {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.wa-pill.is-warn {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.wa-pill.is-err {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.wa-pill.is-muted {
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(248, 228, 166, 0.7);
+}
+
+.wa-install-help {
+  margin-bottom: 1.25rem;
+  padding: 0.85rem 1.05rem;
+  border: 1px solid rgba(248, 228, 166, 0.22);
+  background: rgba(12, 10, 7, 0.65);
+  border-radius: 6px;
+  font-size: 0.92rem;
+  color: rgba(248, 236, 205, 0.86);
+}
+
+.wa-install-help summary {
+  cursor: pointer;
+  font-family: "Cinzel", serif;
+  font-size: 0.86rem;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+}
+
+.wa-install-help ol {
+  margin: 0.75rem 0 0.2rem 1.2rem;
+  line-height: 1.65;
+}
+
+.wa-install-help code,
+.wa-field code,
+.wa-import-panel code {
+  padding: 0.1rem 0.38rem;
+  border-radius: 4px;
+  background: rgba(248, 228, 166, 0.12);
+  color: #fce7a9;
+  font-size: 0.86em;
+}
+
+.wa-config-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.35rem;
+}
+
+.wa-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.wa-field-full {
+  grid-column: 1 / -1;
+}
+
+.wa-field span {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(248, 228, 166, 0.84);
+}
+
+.wa-field input,
+.wa-field textarea,
+.wa-search-input,
+.wa-import-panel textarea,
+.wa-delay-field input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border-radius: 4px;
+  border: 1px solid rgba(248, 228, 166, 0.28);
+  background: rgba(8, 7, 6, 0.82);
+  color: #f9efd8;
+  font-family: inherit;
+  font-size: 0.94rem;
+}
+
+.wa-config-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.wa-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid rgba(248, 228, 166, 0.24);
+  background: rgba(8, 7, 6, 0.65);
+  border-radius: 4px;
+  cursor: pointer;
+  color: #f9efd8;
+  font-size: 0.92rem;
+}
+
+.wa-delay-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 155px;
+}
+
+.wa-delay-field span {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(248, 228, 166, 0.8);
+}
+
+.wa-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-bottom: 1.1rem;
+}
+
+.wa-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.wa-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.wa-search-input {
+  max-width: 360px;
+}
+
+.wa-stats-summary {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(248, 228, 166, 0.78);
+}
+
+.wa-btn-gold,
+.wa-btn-secondary,
+.wa-btn-ghost,
+.wa-btn-danger,
+.wa-btn-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 4px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.18s ease, opacity 0.18s ease, background 0.18s ease;
+}
+
+.wa-btn-gold,
+.wa-btn-send {
+  border: 1px solid rgba(250, 228, 158, 0.85);
+  background: linear-gradient(135deg, #f1ca72 0%, #c89432 100%);
+  color: #140f06;
+}
+
+.wa-btn-send {
+  padding: 0.42rem 0.72rem;
+  font-size: 0.72rem;
+}
+
+.wa-btn-secondary {
+  border: 1px solid rgba(248, 228, 166, 0.45);
+  background: rgba(217, 176, 92, 0.14);
+  color: var(--gold-bright);
+}
+
+.wa-btn-ghost {
+  border: 1px solid rgba(248, 228, 166, 0.25);
+  background: transparent;
+  color: rgba(248, 236, 205, 0.88);
+  padding: 0.42rem 0.7rem;
+  font-size: 0.72rem;
+}
+
+.wa-btn-danger {
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  background: rgba(220, 38, 38, 0.25);
+  color: #fecaca;
+}
+
+.wa-btn-gold:disabled,
+.wa-btn-send:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.wa-import-panel {
+  margin-bottom: 1.1rem;
+  padding: 1rem;
+  border: 1px dashed rgba(248, 228, 166, 0.36);
+  background: rgba(12, 10, 7, 0.75);
+  border-radius: 6px;
+}
+
+.wa-import-panel p {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  color: rgba(248, 236, 205, 0.88);
+}
+
+.wa-import-actions {
+  margin-top: 0.65rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wa-progress-box {
+  margin-bottom: 1.1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(248, 228, 166, 0.35);
+  background: rgba(20, 16, 10, 0.85);
+  border-radius: 6px;
+}
+
+.wa-progress-text {
+  margin: 0 0 0.55rem;
+  font-size: 0.92rem;
+  color: var(--gold-bright);
+}
+
+.wa-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(248, 228, 166, 0.14);
+  overflow: hidden;
+}
+
+.wa-progress-bar {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #e7be62 0%, #fff0b8 100%);
+  transition: width 0.3s ease;
+}
+
+.wa-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid rgba(248, 228, 166, 0.22);
+  border-radius: 6px;
+  background: rgba(7, 6, 5, 0.72);
+}
+
+.wa-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 820px;
+}
+
+.wa-table th {
+  text-align: left;
+  padding: 0.75rem 0.65rem;
+  font-family: "Cinzel", serif;
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  border-bottom: 1px solid rgba(248, 228, 166, 0.26);
+  background: rgba(24, 19, 12, 0.9);
+}
+
+.wa-table td {
+  padding: 0.6rem 0.65rem;
+  border-bottom: 1px solid rgba(248, 228, 166, 0.12);
+  vertical-align: middle;
+}
+
+.wa-table tr.is-sent {
+  background: rgba(34, 197, 94, 0.06);
+}
+
+.wa-table tr.is-error {
+  background: rgba(239, 68, 68, 0.07);
+}
+
+.wa-table tr.is-sending {
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.wa-empty-row {
+  text-align: center;
+  padding: 2rem !important;
+  color: rgba(248, 228, 166, 0.7);
+}
+
+.wa-checkbox {
+  width: 17px;
+  height: 17px;
+  accent-color: #d9ab4c;
+  cursor: pointer;
+}
+
+.wa-thumb-btn {
+  padding: 0;
+  border: 1px solid rgba(248, 228, 166, 0.42);
+  border-radius: 4px;
+  overflow: hidden;
+  width: 44px;
+  height: 78px;
+  background: #06080d;
+  cursor: pointer;
+  display: block;
+}
+
+.wa-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.wa-inline-input {
+  width: 100%;
+  padding: 0.42rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #f9efd8;
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+.wa-inline-input:focus {
+  outline: none;
+  border-color: rgba(248, 228, 166, 0.55);
+  background: rgba(8, 7, 6, 0.95);
+}
+
+.wa-name-input {
+  font-weight: 600;
+}
+
+.wa-passes-input {
+  width: 64px;
+  text-align: center;
+}
+
+.wa-phone-input {
+  width: 150px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+}
+
+.wa-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+
+.wa-tag {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  padding: 0.14rem 0.42rem;
+  border-radius: 3px;
+  background: rgba(248, 228, 166, 0.1);
+  color: rgba(248, 228, 166, 0.8);
+}
+
+.wa-tag.is-excel {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+}
+
+.wa-tag.is-conf {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+
+.wa-tag.is-zero {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+.wa-status-badge {
+  display: inline-block;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wa-status-badge.is-ready {
+  background: rgba(248, 228, 166, 0.12);
+  color: #f8e4a6;
+}
+
+.wa-status-badge.is-ok {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+.wa-status-badge.is-sending {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde68a;
+}
+
+.wa-status-badge.is-err {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+.wa-status-badge.is-muted {
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.wa-error-note {
+  display: block;
+  margin-top: 0.28rem;
+  font-size: 0.74rem;
+  color: #fca5a5;
+  max-width: 160px;
+}
+
+.wa-actions-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+/* Modal vista previa */
+.wa-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(4, 4, 6, 0.84);
+  backdrop-filter: blur(6px);
+}
+
+.wa-modal-card {
+  position: relative;
+  width: min(920px, 96vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: clamp(1.2rem, 2.5vw, 2rem);
+  border: 1px solid rgba(248, 228, 166, 0.45);
+  background: linear-gradient(180deg, #120f0b 0%, #080706 100%);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.88);
+}
+
+.wa-modal-close {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(248, 228, 166, 0.35);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--gold-bright);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wa-modal-grid {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.wa-modal-img-wrap img {
+  width: 100%;
+  display: block;
+  border: 1px solid rgba(248, 228, 166, 0.42);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.72);
+}
+
+.wa-modal-info h3 {
+  margin: 0.2rem 0 0.4rem;
+  font-family: "Cinzel", serif;
+  font-size: 1.25rem;
+  color: var(--gold-bright);
+}
+
+.wa-modal-meta {
+  margin: 0 0 1rem;
+  font-size: 0.88rem;
+  color: rgba(248, 228, 166, 0.78);
+}
+
+.wa-modal-caption-box {
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(248, 228, 166, 0.24);
+  background: rgba(0, 0, 0, 0.48);
+  border-radius: 6px;
+  margin-bottom: 1.1rem;
+}
+
+.wa-modal-caption-box span {
+  display: block;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(248, 228, 166, 0.7);
+  margin-bottom: 0.5rem;
+}
+
+.wa-modal-caption-box pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #f9efd8;
+}
+
+.wa-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+@media (max-width: 820px) {
+  .wa-config-grid,
+  .wa-modal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wa-modal-img-wrap {
+    max-width: 280px;
+    margin: 0 auto;
   }
 }

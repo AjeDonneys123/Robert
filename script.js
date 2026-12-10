@@ -906,7 +906,117 @@ function setupCopyButtons() {
   });
 }
 
+/* ============================================================
+   GUEST PERSONALIZATION (?g=ec-01 or ?invitado=...&pases=2)
+   ============================================================ */
+function resolveCurrentGuest() {
+  const params = new URLSearchParams(window.location.search);
+  const guestId = (params.get("g") || params.get("id") || "").trim().toLowerCase();
+  const customName = (params.get("invitado") || params.get("para") || params.get("nombre") || "").trim();
+  const customPassesRaw = (params.get("pases") || params.get("pase") || "").trim();
+  const customPasses = customPassesRaw !== "" && !Number.isNaN(Number(customPassesRaw)) ? Number(customPassesRaw) : null;
+
+  const catalog = window.DON_ROBERT_GUESTS_DATA?.guests || [];
+  const matched = guestId ? catalog.find((item) => item.id.toLowerCase() === guestId) : null;
+
+  if (!matched && !customName) return null;
+
+  const name = customName || matched.name;
+  const passes = customPasses !== null ? customPasses : matched ? matched.passes : null;
+  const imageFile = matched && !customName && customPasses === null ? matched.imageFile : "";
+
+  return {
+    id: matched ? matched.id : "",
+    name,
+    passes,
+    imageFile
+  };
+}
+
+function formatPassesLabel(passes) {
+  if (passes === null || passes === undefined || passes === "") return "";
+  const num = Number(passes);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  return num === 1 ? "Pase: 1" : `Pases: ${num}`;
+}
+
+function setupGuestPersonalization() {
+  const guest = resolveCurrentGuest();
+  if (!guest || !guest.name) return;
+
+  const passesLabel = formatPassesLabel(guest.passes);
+  document.title = `Robert · 65 Años · ${guest.name}`;
+
+  const recipientBox = document.querySelector("#envelope-recipient");
+  const recipientName = document.querySelector("#envelope-recipient-name");
+  const recipientPasses = document.querySelector("#envelope-recipient-passes");
+  if (recipientBox && recipientName) {
+    recipientName.textContent = guest.name;
+    recipientBox.classList.remove("hidden");
+    if (recipientPasses && passesLabel) {
+      recipientPasses.textContent = `♦ ${passesLabel} ♦`;
+      recipientPasses.classList.remove("hidden");
+    }
+  }
+
+  const pocketKicker = document.querySelector("#envelope-pocket-kicker");
+  const pocketName = document.querySelector("#envelope-pocket-name");
+  const pocketPasses = document.querySelector("#envelope-pocket-passes");
+  if (pocketKicker) pocketKicker.textContent = "Para";
+  if (pocketName) {
+    pocketName.textContent = guest.name;
+    pocketName.classList.add("is-guest-name");
+  }
+  if (pocketPasses && passesLabel) {
+    pocketPasses.textContent = passesLabel;
+    pocketPasses.classList.remove("hidden");
+  }
+
+  const envelopeTrigger = document.querySelector("#envelope-trigger");
+  if (envelopeTrigger) {
+    envelopeTrigger.setAttribute("aria-label", `Toca el sobre para abrir la invitación de ${guest.name}`);
+  }
+
+  if (guest.imageFile) {
+    const swapImage = (selector) => {
+      const img = document.querySelector(selector);
+      if (!img) return;
+      const fallback = img.getAttribute("src") || "assets/design/invitacion-robert.jpg";
+      img.addEventListener(
+        "error",
+        () => {
+          if (img.getAttribute("src") !== fallback) {
+            img.src = fallback;
+          }
+        },
+        { once: true }
+      );
+      img.src = guest.imageFile;
+    };
+    swapImage("#envelope-letter-img");
+    swapImage("#fullscreen-letter-img");
+  }
+
+  const welcomeBanner = document.querySelector("#guest-welcome-banner");
+  const welcomeName = document.querySelector("#guest-welcome-name");
+  const welcomePasses = document.querySelector("#guest-welcome-passes");
+  if (welcomeBanner && welcomeName) {
+    welcomeName.textContent = guest.name;
+    welcomeBanner.classList.remove("hidden");
+    if (welcomePasses && passesLabel) {
+      welcomePasses.textContent = passesLabel;
+      welcomePasses.classList.remove("hidden");
+    }
+  }
+
+  const rsvpNameInput = rsvpForm?.querySelector('input[name="name"]');
+  if (rsvpNameInput && !rsvpNameInput.value) {
+    rsvpNameInput.value = guest.name;
+  }
+}
+
 initChampagneBubbles();
+setupGuestPersonalization();
 setupEnvelopeAndMusic();
 renderContent();
 initCountdown();

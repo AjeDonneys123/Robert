@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "Robert 65 · WhatsApp Invitaciones",
+  "version": "1.0.0",
+  "description": "Envía directamente las invitaciones personalizadas (imagen + enlace personalizado) de los 65 años de Robert a través de WhatsApp Web abierto.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "https://ajedonneys123.github.io/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://ajedonneys123.github.io/Robert/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*",
+        "file:///*"
+      ],
+      "js": [
+        "site-bridge.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "whatsapp-sender.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Robert 65 · WhatsApp Invitaciones",
+    "default_popup": "popup.html"
+  }
+}
