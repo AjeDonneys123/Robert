@@ -1,17 +1,21 @@
 (() => {
-  if (window.__ROBERT_WA_SITE_BRIDGE__) return;
-  window.__ROBERT_WA_SITE_BRIDGE__ = true;
+  const prevCleanup = window.__ROBERT_WA_SITE_BRIDGE_CLEANUP__;
+  if (typeof prevCleanup === "function") {
+    try {
+      prevCleanup();
+    } catch (_) {}
+  }
 
   try {
     document.documentElement.setAttribute("data-robert-wa-extension", "ready");
-    document.documentElement.setAttribute("data-robert-wa-version", "1.0.0");
+    document.documentElement.setAttribute("data-robert-wa-version", "1.2.1");
   } catch (_) {}
 
   window.postMessage(
     {
       source: "robert-wa-extension",
       type: "ROBERT_WA_EXTENSION_READY",
-      version: "1.0.0"
+      version: "1.2.1"
     },
     "*"
   );
@@ -23,7 +27,7 @@
     "ROBERT_WA_STOP"
   ]);
 
-  window.addEventListener("message", (event) => {
+  function onWindowMessage(event) {
     if (event.source !== window) return;
     const data = event.data;
     if (!data || data.source !== "robert-wa-page") return;
@@ -31,25 +35,49 @@
 
     const requestId = data.requestId || "";
 
-    chrome.runtime.sendMessage(
-      {
-        type: data.type,
-        payload: data.payload || null
-      },
-      (response) => {
-        const runtimeError = chrome.runtime.lastError;
-        window.postMessage(
-          {
-            source: "robert-wa-extension",
-            type: "ROBERT_WA_RESPONSE",
-            requestId,
-            response: runtimeError
-              ? { ok: false, error: `Extensión no disponible: ${runtimeError.message}` }
-              : response || { ok: false, error: "Sin respuesta de la extensión." }
-          },
-          "*"
-        );
+    try {
+      if (!chrome?.runtime?.id) {
+        throw new Error("Extensión recargada. Actualiza esta página (F5 / Cmd+R).");
       }
-    );
-  });
+      chrome.runtime.sendMessage(
+        {
+          type: data.type,
+          payload: data.payload || null
+        },
+        (response) => {
+          const runtimeError = chrome.runtime.lastError;
+          window.postMessage(
+            {
+              source: "robert-wa-extension",
+              type: "ROBERT_WA_RESPONSE",
+              requestId,
+              response: runtimeError
+                ? { ok: false, error: `Extensión no disponible: ${runtimeError.message}` }
+                : response || { ok: false, error: "Sin respuesta de la extensión." }
+            },
+            "*"
+          );
+        }
+      );
+    } catch (err) {
+      window.postMessage(
+        {
+          source: "robert-wa-extension",
+          type: "ROBERT_WA_RESPONSE",
+          requestId,
+          response: {
+            ok: false,
+            code: "EXTENSION_RELOADED",
+            error: err?.message || "Extensión actualizada. Recarga esta pestaña (Cmd+R / F5)."
+          }
+        },
+        "*"
+      );
+    }
+  }
+
+  window.addEventListener("message", onWindowMessage);
+  window.__ROBERT_WA_SITE_BRIDGE_CLEANUP__ = () => {
+    window.removeEventListener("message", onWindowMessage);
+  };
 })();

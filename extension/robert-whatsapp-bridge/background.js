@@ -821,6 +821,33 @@ async function executeDirectSend(payload) {
   }
 }
 
+async function reinjectSiteBridges() {
+  const patterns = [
+    "https://ajedonneys123.github.io/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ];
+  for (const url of patterns) {
+    try {
+      const tabs = await chrome.tabs.query({ url });
+      for (const tab of tabs) {
+        if (!tab.id) continue;
+        await chrome.scripting
+          .executeScript({ target: { tabId: tab.id }, files: ["site-bridge.js"] })
+          .catch(() => {});
+      }
+    } catch (_) {}
+  }
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  reinjectSiteBridges();
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  reinjectSiteBridges();
+});
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message || typeof message !== "object") return false;
 
