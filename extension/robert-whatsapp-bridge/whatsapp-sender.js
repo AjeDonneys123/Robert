@@ -369,6 +369,134 @@
     return { ok: true };
   }
 
+  function normalizeSearchText(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function findSidebarSearchInput() {
+    const selectors = [
+      '#side div[contenteditable="true"][role="textbox"]',
+      '#side [data-testid="chat-list-search"]',
+      '#side div[contenteditable="true"][data-tab="3"]',
+      '#side div[contenteditable="true"]',
+      '#side input[type="text"]',
+      'div[contenteditable="true"][aria-label*="Buscar" i]',
+      'div[contenteditable="true"][aria-label*="Search" i]',
+      'div[contenteditable="true"][aria-label*="Rechercher" i]'
+    ];
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (isVisible(el)) return el;
+    }
+    return null;
+  }
+
+  async function openChatByContactName(contactName) {
+    if (isQrVisible()) {
+      return { ok: false, code: "NOT_LOGGED_IN", error: "WhatsApp Web pide escanear el código QR." };
+    }
+
+    const query = String(contactName || "").trim();
+    if (!query) {
+      return { ok: false, code: "INVALID_CONTACT", error: "Escribe un nombre de contacto válido." };
+    }
+
+    // Clear existing search if clear button is visible
+    const clearBtn = document.querySelector(
+      '#side button[aria-label*="Cancelar" i], #side button[aria-label*="Cancel" i], #side button[aria-label*="Borrar" i], #side [data-icon="x-alt"]'
+    );
+    if (clearBtn && isVisible(clearBtn)) {
+      dispatchNaturalClick(clearBtn.closest("button, [role='button']") || clearBtn);
+      await sleep(350);
+    }
+
+    const searchBox = findSidebarSearchInput();
+    if (!searchBox) {
+      return { ok: false, code: "SEARCH_NOT_FOUND", error: "No se encontró el buscador de contactos en WhatsApp Web." };
+    }
+
+    dispatchNaturalClick(searchBox);
+    searchBox.focus();
+    await sleep(180);
+
+    if (searchBox.tagName === "INPUT" || searchBox.tagName === "TEXTAREA") {
+      searchBox.value = "";
+      searchBox.dispatchEvent(new Event("input", { bubbles: true }));
+      searchBox.value = query;
+      searchBox.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+      try {
+        document.execCommand("selectAll", false, null);
+        document.execCommand("delete", false, null);
+      } catch (_) {}
+      const inserted = document.execCommand("insertText", false, query);
+      if (!inserted) {
+        searchBox.textContent = query;
+        searchBox.dispatchEvent(new InputEvent("input", { bubbles: true, data: query, inputType: "insertText" }));
+      }
+    }
+
+    const normQuery = normalizeSearchText(query);
+    let matchedRow = null;
+    const start = Date.now();
+
+    while (Date.now() - start < 7000) {
+      await sleep(450);
+      const pane = document.querySelector("#pane-side") || document.querySelector("#side");
+      if (!pane) continue;
+
+      const titleNodes = Array.from(pane.querySelectorAll("span[title]")).filter((n) => isVisible(n));
+      if (titleNodes.length === 0) continue;
+
+      // 1. Exact match
+      let winner = titleNodes.find((n) => normalizeSearchText(n.getAttribute("title")) === normQuery);
+      // 2. StartsWith match
+      if (!winner) {
+        winner = titleNodes.find((n) => normalizeSearchText(n.getAttribute("title")).startsWith(normQuery));
+      }
+      // 3. Contains match
+      if (!winner) {
+        winner = titleNodes.find((n) => normalizeSearchText(n.getAttribute("title")).includes(normQuery));
+      }
+
+      if (winner) {
+        matchedRow =
+          winner.closest('[role="listitem"]') ||
+          winner.closest('[data-testid="cell-frame-container"]') ||
+          winner.closest('[role="row"]') ||
+          winner;
+        break;
+      }
+    }
+
+    if (!matchedRow) {
+      return {
+        ok: false,
+        code: "CONTACT_NOT_FOUND",
+        error: `No se encontró ningún contacto llamado "${query}" en WhatsApp Web.`
+      };
+    }
+
+    dispatchNaturalClick(matchedRow);
+    await sleep(750);
+
+    // Clear search box after opening chat so sidebar stays clean
+    const clearAfter = document.querySelector(
+      '#side button[aria-label*="Cancelar" i], #side button[aria-label*="Cancel" i], #side [data-icon="x-alt"]'
+    );
+    if (clearAfter && isVisible(clearAfter)) {
+      dispatchNaturalClick(clearAfter.closest("button, [role='button']") || clearAfter);
+      await sleep(250);
+    }
+
+    return waitForChatReady(12000);
+  }
+
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!message || typeof message !== "object") return false;
 
@@ -384,7 +512,9 @@
     if (message.type === "WA_EXECUTE_SEND") {
       (async () => {
         try {
-          const ready = await waitForChatReady(28000);
+          const ready = message.contactName
+            ? await openChatByContactName(message.contactName)
+            : await waitForChatReady(28000);
           if (!ready.ok) {
             sendResponse(ready);
             return;

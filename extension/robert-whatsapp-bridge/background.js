@@ -122,14 +122,25 @@ async function getStatus() {
   };
 }
 
+function looksLikePhone(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return false;
+  if (/[a-zA-ZÀ-ÿ]/.test(trimmed)) return false;
+  return trimmed.replace(/\D/g, "").length >= 8;
+}
+
 async function executeDirectSend(payload) {
   if (activeSending) {
     return { ok: false, code: "BUSY", error: "Ya hay un envío en curso." };
   }
 
-  const cleanPhone = normalizePhone(payload.phone);
-  if (!cleanPhone || cleanPhone.length < 8) {
-    return { ok: false, code: "INVALID_PHONE", error: "Número de teléfono inválido o vacío." };
+  const rawTarget = String(payload.target ?? payload.phone ?? payload.contactName ?? "").trim();
+  const isPhoneTarget = payload.phone ? looksLikePhone(payload.phone) : looksLikePhone(rawTarget);
+  const cleanPhone = isPhoneTarget ? normalizePhone(payload.phone || rawTarget) : "";
+  const contactName = !isPhoneTarget ? String(payload.contactName || rawTarget).trim() : "";
+
+  if (!cleanPhone && !contactName) {
+    return { ok: false, code: "INVALID_TARGET", error: "Ingresa un número de teléfono o un nombre de contacto." };
   }
 
   const waTab = await findWhatsAppTab();
@@ -150,16 +161,18 @@ async function executeDirectSend(payload) {
       imageDataUrl = await fetchUrlAsDataUrl(payload.imageUrl);
     }
 
-    const targetUrl = `https://web.whatsapp.com/send?phone=${encodeURIComponent(cleanPhone)}`;
-    const loadPromise = waitForTabComplete(waTab.id, 22000);
-    await chrome.tabs.update(waTab.id, { url: targetUrl });
-    await loadPromise;
+    if (cleanPhone) {
+      const targetUrl = `https://web.whatsapp.com/send?phone=${encodeURIComponent(cleanPhone)}`;
+      const loadPromise = waitForTabComplete(waTab.id, 22000);
+      await chrome.tabs.update(waTab.id, { url: targetUrl });
+      await loadPromise;
 
-    if (abortRequested) {
-      return { ok: false, code: "ABORTED", error: "Envío detenido por el usuario." };
+      if (abortRequested) {
+        return { ok: false, code: "ABORTED", error: "Envío detenido por el usuario." };
+      }
+
+      await sleep(900);
     }
-
-    await sleep(900);
 
     let ping = null;
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -182,10 +195,11 @@ async function executeDirectSend(payload) {
     const result = await sendTabMessage(waTab.id, {
       type: "WA_EXECUTE_SEND",
       phone: cleanPhone,
+      contactName,
       caption: String(payload.caption || ""),
       includeImage: payload.includeImage !== false && Boolean(imageDataUrl),
       imageDataUrl,
-      filename: String(payload.filename || `invitacion-robert-${cleanPhone}.jpg`)
+      filename: String(payload.filename || `invitacion-robert-${cleanPhone || "prueba"}.jpg`)
     });
 
     return result;
