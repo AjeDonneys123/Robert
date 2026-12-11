@@ -76,10 +76,25 @@ function loadDraft() {
   });
 }
 
+function getGreetingForGuest(name) {
+  const upper = String(name || "").toUpperCase().trim();
+  const isPlural = /\b(Y|E|FAMILIA|HERMANAS|HERMANOS)\b/.test(upper);
+  if (upper.startsWith("HERMANAS") || (upper.startsWith("SRA.") && /\bY\s+NANY\b/.test(upper))) {
+    return { salutation: "Queridas", inviteLine: "las invita a celebrar la vida de" };
+  }
+  if (isPlural) {
+    return { salutation: "Queridos", inviteLine: "los invita a celebrar la vida de" };
+  }
+  if (upper.startsWith("SRA.") || upper.startsWith("SRTA.")) {
+    return { salutation: "Querida", inviteLine: "te invita a celebrar la vida de" };
+  }
+  return { salutation: "Querido", inviteLine: "te invita a celebrar la vida de" };
+}
+
 function wrapCanvasLines(name) {
   const clean = String(name || "").trim().replace(/\s+/g, " ");
-  if (clean.length <= 24) {
-    return { lines: [clean], fontSize: clean.length <= 18 ? 31 : 27 };
+  if (clean.length <= 21) {
+    return { lines: [clean], fontSize: clean.length <= 16 ? 48 : 42 };
   }
   const words = clean.split(" ");
   let bestSplit = 1;
@@ -96,7 +111,7 @@ function wrapCanvasLines(name) {
   const line1 = words.slice(0, bestSplit).join(" ");
   const line2 = words.slice(bestSplit).join(" ");
   const maxLen = Math.max(line1.length, line2.length);
-  const fontSize = maxLen <= 20 ? 27 : maxLen <= 25 ? 24 : 21;
+  const fontSize = maxLen <= 17 ? 44 : maxLen <= 21 ? 39 : maxLen <= 26 ? 34 : 30;
   return { lines: [line1, line2], fontSize };
 }
 
@@ -108,122 +123,146 @@ async function generatePersonalizedCard(name, passes) {
     img.src = chrome.runtime.getURL("assets/invitacion-robert.jpg");
   });
 
-  const W = 677;
-  const H_HEAD = 216;
-  const H_BASE = 1024;
+  const W = 900;
+  const H = 1125;
+  const cx = W / 2;
   const canvas = document.createElement("canvas");
   canvas.width = W;
-  canvas.height = H_HEAD + H_BASE;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "#05070b";
-  ctx.fillRect(0, 0, W, H_HEAD + H_BASE);
-  ctx.drawImage(baseImg, 0, H_HEAD, W, H_BASE);
+  ctx.fillStyle = "#05070c";
+  ctx.fillRect(0, 0, W, H);
 
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, H_HEAD);
-  bgGrad.addColorStop(0, "#05070c");
-  bgGrad.addColorStop(0.55, "#0b0f18");
-  bgGrad.addColorStop(1, "#05070b");
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, W, H_HEAD);
+  const artW = 770;
+  const artH = Math.round((536 / 633) * artW);
+  const artL = Math.round((W - artW) / 2);
+  const artT = H - artH - 22;
+  ctx.drawImage(baseImg, 22, 444, 633, 536, artL, artT, artW, artH);
 
-  ctx.fillStyle = "#05070b";
-  ctx.beginPath();
-  ctx.moveTo(0, H_HEAD - 1);
-  ctx.lineTo(24, H_HEAD - 1);
-  ctx.lineTo(0, H_HEAD + 24);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(W, H_HEAD - 1);
-  ctx.lineTo(W - 24, H_HEAD - 1);
-  ctx.lineTo(W, H_HEAD + 24);
-  ctx.closePath();
-  ctx.fill();
+  const topFade = ctx.createLinearGradient(0, artT - 2, 0, artT + 34);
+  topFade.addColorStop(0, "rgba(5,7,12,1)");
+  topFade.addColorStop(0.6, "rgba(5,7,12,0.88)");
+  topFade.addColorStop(1, "rgba(5,7,12,0)");
+  ctx.fillStyle = topFade;
+  ctx.fillRect(0, artT - 2, W, 36);
 
-  const goldBorder = ctx.createLinearGradient(0, 0, W, H_HEAD);
+  const leftFade = ctx.createLinearGradient(0, 0, artL + 105, 0);
+  leftFade.addColorStop(0, "rgba(5,7,12,1)");
+  leftFade.addColorStop(1, "rgba(5,7,12,0)");
+  ctx.fillStyle = leftFade;
+  ctx.fillRect(0, artT, artL + 105, artH + 30);
+
+  const rightFade = ctx.createLinearGradient(artL + artW - 105, 0, W, 0);
+  rightFade.addColorStop(0, "rgba(5,7,12,0)");
+  rightFade.addColorStop(1, "rgba(5,7,12,1)");
+  ctx.fillStyle = rightFade;
+  ctx.fillRect(artL + artW - 105, artT, W - (artL + artW - 105), artH + 30);
+
+  const goldBorder = ctx.createLinearGradient(0, 0, W, H);
   goldBorder.addColorStop(0, "#fff2c2");
-  goldBorder.addColorStop(0.45, "#d8a744");
-  goldBorder.addColorStop(0.75, "#fae49e");
+  goldBorder.addColorStop(0.35, "#d8a744");
+  goldBorder.addColorStop(0.7, "#fae49e");
   goldBorder.addColorStop(1, "#b9862a");
 
   ctx.strokeStyle = goldBorder;
-  ctx.lineWidth = 2.2;
-  ctx.strokeRect(8, 10, W - 16, H_HEAD - 16);
-  ctx.lineWidth = 1;
-  ctx.globalAlpha = 0.7;
-  ctx.strokeRect(16, 18, W - 32, H_HEAD - 32);
+  ctx.lineWidth = 2.6;
+  ctx.strokeRect(18, 18, W - 36, H - 36);
+  ctx.lineWidth = 1.2;
+  ctx.globalAlpha = 0.72;
+  ctx.strokeRect(28, 28, W - 56, H - 56);
   ctx.globalAlpha = 1;
 
   ctx.strokeStyle = goldBorder;
-  ctx.lineWidth = 1.3;
-  ctx.beginPath();
-  ctx.moveTo(8, 56);
-  ctx.lineTo(56, 56);
-  ctx.lineTo(56, 10);
-  ctx.moveTo(W - 8, 56);
-  ctx.lineTo(W - 56, 56);
-  ctx.lineTo(W - 56, 10);
-  ctx.stroke();
+  ctx.lineWidth = 1.6;
+  [
+    [18, 86, 86, 86, 86, 18],
+    [W - 18, 86, W - 86, 86, W - 86, 18],
+    [18, H - 86, 86, H - 86, 86, H - 18],
+    [W - 18, H - 86, W - 86, H - 86, W - 86, H - 18]
+  ].forEach(([x1, y1, x2, y2, x3, y3]) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x3, y3);
+    ctx.stroke();
+  });
 
+  const { salutation, inviteLine } = getGreetingForGuest(name);
   const numPasses = passes !== "" && passes !== null && !Number.isNaN(Number(passes)) ? Number(passes) : 0;
   const hasPasses = numPasses > 0;
   const passesLabel = numPasses === 1 ? "Pase: 1" : `Pases: ${numPasses}`;
   const { lines, fontSize } = wrapCanvasLines(name);
+  const lineHeight = Math.round(fontSize * 1.2);
+
+  const salutationY = lines.length === 1 ? (hasPasses ? 142 : 162) : (hasPasses ? 120 : 144);
+  const nameStartY = lines.length === 1 ? (hasPasses ? 204 : 226) : (hasPasses ? 174 : 200);
+  const passesY = lines.length === 1 ? 256 : nameStartY + lineHeight + 44;
+  const ruleY = hasPasses ? passesY + 30 : (lines.length === 1 ? 276 : nameStartY + lineHeight + 34);
+  const familyY = ruleY + 38;
+  const inviteY = familyY + 32;
+  const robertY = Math.min(454, inviteY + 58);
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#d9b263";
-  ctx.font = "600 13.5px Georgia, serif";
-  ctx.fillText("INVITACIÓN PERSONAL PARA", W / 2, hasPasses ? 48 : 58);
+  ctx.fillStyle = "#f5d98f";
+  ctx.font = "italic 500 40px Georgia, serif";
+  ctx.fillText(salutation, cx, salutationY);
 
-  const goldText = ctx.createLinearGradient(0, 65, 0, 145);
-  goldText.addColorStop(0, "#fff7d6");
-  goldText.addColorStop(0.5, "#f2cf7e");
-  goldText.addColorStop(1, "#c99535");
+  const goldText = ctx.createLinearGradient(0, nameStartY - 40, 0, nameStartY + lineHeight);
+  goldText.addColorStop(0, "#fff9df");
+  goldText.addColorStop(0.48, "#f4d282");
+  goldText.addColorStop(1, "#c69132");
   ctx.fillStyle = goldText;
   ctx.font = `700 ${fontSize}px Didot, Georgia, serif`;
-
-  const lineHeight = Math.round(fontSize * 1.24);
-  const startY = lines.length === 1 ? (hasPasses ? 102 : 124) : (hasPasses ? 90 : 108);
   lines.forEach((line, idx) => {
-    ctx.fillText(line, W / 2, startY + idx * lineHeight);
+    ctx.fillText(line, cx, nameStartY + idx * lineHeight);
   });
 
   if (hasPasses) {
-    const py = lines.length === 1 ? 156 : 168;
-    ctx.fillStyle = "#f8e3a6";
-    ctx.font = "italic 600 23px Georgia, serif";
-    ctx.fillText(passesLabel, W / 2, py);
-
+    ctx.fillStyle = "#fae5aa";
+    ctx.font = "italic 600 30px Georgia, serif";
+    ctx.fillText(passesLabel, cx, passesY);
     ctx.fillStyle = "#e6be67";
-    [248, 429].forEach((cx) => {
+    [cx - 100, cx + 100].forEach((dx) => {
       ctx.beginPath();
-      ctx.moveTo(cx, py - 12);
-      ctx.lineTo(cx + 6, py - 7);
-      ctx.lineTo(cx, py - 2);
-      ctx.lineTo(cx - 6, py - 7);
+      ctx.moveTo(dx, passesY - 16);
+      ctx.lineTo(dx + 8, passesY - 9);
+      ctx.lineTo(dx, passesY - 2);
+      ctx.lineTo(dx - 8, passesY - 9);
       ctx.closePath();
       ctx.fill();
     });
   }
 
   ctx.strokeStyle = goldBorder;
-  ctx.lineWidth = 1.2;
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
-  ctx.moveTo(78, 194);
-  ctx.lineTo(314, 194);
-  ctx.moveTo(363, 194);
-  ctx.lineTo(W - 78, 194);
+  ctx.moveTo(150, ruleY);
+  ctx.lineTo(cx - 24, ruleY);
+  ctx.moveTo(cx + 24, ruleY);
+  ctx.lineTo(W - 150, ruleY);
   ctx.stroke();
 
   ctx.fillStyle = goldText;
   ctx.beginPath();
-  ctx.moveTo(W / 2, 187);
-  ctx.lineTo(W / 2 + 7.5, 194);
-  ctx.lineTo(W / 2, 201);
-  ctx.lineTo(W / 2 - 7.5, 194);
+  ctx.moveTo(cx, ruleY - 8);
+  ctx.lineTo(cx + 8, ruleY);
+  ctx.lineTo(cx, ruleY + 8);
+  ctx.lineTo(cx - 8, ruleY);
   ctx.closePath();
   ctx.fill();
+
+  ctx.fillStyle = "#e8c776";
+  ctx.font = "600 21px Georgia, serif";
+  ctx.fillText("LA FAMILIA CHÁVEZ CEDEÑO", cx, familyY);
+
+  ctx.fillStyle = "#f4e0ab";
+  ctx.font = "italic 500 23px Georgia, serif";
+  ctx.fillText(inviteLine, cx, inviteY);
+
+  ctx.fillStyle = goldText;
+  ctx.font = "700 60px Didot, Georgia, serif";
+  ctx.fillText("ROBERT", cx, robertY);
 
   return canvas.toDataURL("image/jpeg", 0.88);
 }

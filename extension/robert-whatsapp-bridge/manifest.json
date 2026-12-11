@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Robert 65 · WhatsApp Invitaciones",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Envía directamente las invitaciones personalizadas (imagen + enlace personalizado) de los 65 años de Robert a través de WhatsApp Web abierto.",
   "permissions": [
     "tabs",

@@ -991,7 +991,7 @@ function setupGuestPersonalization() {
         },
         { once: true }
       );
-      img.src = guest.imageFile;
+      img.src = `${guest.imageFile}?v=20261210c`;
     };
     swapImage("#envelope-letter-img");
     swapImage("#fullscreen-letter-img");
