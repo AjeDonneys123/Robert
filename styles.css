@@ -3577,3 +3577,59 @@ textarea {
   text-transform: uppercase;
   color: #fae4a6;
 }
+
+
+/* ============================================================
+   ENLACE DISCRETO AL LIBRO DE ORO (TRAS OBSEQUIOS)
+   ============================================================ */
+.libro-oro-callout {
+  position: relative;
+  z-index: 2;
+  padding: 0 clamp(1.2rem, 4vw, 2rem) clamp(3.2rem, 6vw, 4.5rem);
+  display: flex;
+  justify-content: center;
+}
+
+.libro-oro-box {
+  width: min(640px, 100%);
+  padding: clamp(1.4rem, 3.2vw, 2rem) clamp(1.2rem, 3.5vw, 2.2rem);
+  border: 1px solid rgba(248, 228, 166, 0.28);
+  background: linear-gradient(180deg, rgba(20, 16, 10, 0.72) 0%, rgba(9, 8, 6, 0.82) 100%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.libro-oro-suit {
+  color: var(--gold-bright);
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.libro-oro-eyebrow {
+  margin: 0;
+  font-family: "Cinzel", serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.libro-oro-text {
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-style: italic;
+  font-size: clamp(1.04rem, 2.3vw, 1.2rem);
+  line-height: 1.5;
+  color: rgba(248, 236, 205, 0.86);
+}
+
+.libro-oro-link {
+  margin-top: 0.35rem;
+  font-size: 0.86rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
