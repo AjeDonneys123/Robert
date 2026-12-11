@@ -362,13 +362,153 @@ function renderMemoryDeck() {
 }
 
 /* ============================================================
-   RSVP FORM (WILL ATTEND / WILL NOT ATTEND)
+   RSVP FORM (SINGLE CONFIRMATION LOCK — PREVENTS DUPLICATES)
    ============================================================ */
+const RSVP_STORAGE_KEY = "don_robert_rsvp_confirmed_v1";
+
+function normalizeRsvpKey(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function readSavedRsvps() {
+  try {
+    const raw = localStorage.getItem(RSVP_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveConfirmedRsvp(key, record) {
+  try {
+    const map = readSavedRsvps();
+    map[key] = record;
+    if (record?.name) {
+      map[`name:${normalizeRsvpKey(record.name)}`] = record;
+    }
+    localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify(map));
+  } catch (_) {}
+}
+
+function getCurrentRsvpKey() {
+  const guest = resolveCurrentGuest();
+  if (guest?.id) return `id:${guest.id.toLowerCase()}`;
+  if (guest?.name) return `name:${normalizeRsvpKey(guest.name)}`;
+  return "device:default";
+}
+
+function findExistingLocalRsvp() {
+  const map = readSavedRsvps();
+  const key = getCurrentRsvpKey();
+  if (map[key]) return map[key];
+  const guest = resolveCurrentGuest();
+  if (guest?.name) {
+    const byName = map[`name:${normalizeRsvpKey(guest.name)}`];
+    if (byName) return byName;
+  }
+  return null;
+}
+
+function lockRsvpAsConfirmed(record) {
+  if (!rsvpForm) return;
+  const confirmedCard = document.querySelector("#rsvp-confirmed-card");
+  const titleEl = document.querySelector("#rsvp-confirmed-title");
+  const subtitleEl = document.querySelector("#rsvp-confirmed-subtitle");
+  const metaEl = document.querySelector("#rsvp-confirmed-meta");
+  const submitButton = rsvpForm.querySelector('button[type="submit"]');
+
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.classList.add("hidden");
+  }
+  rsvpForm.classList.add("hidden");
+
+  if (confirmedCard) {
+    const isAttending = !record || record.attendance !== "willNotAttend";
+    if (titleEl) {
+      titleEl.textContent = isAttending
+        ? "¡Gracias por confirmar, hasta pronto!"
+        : "¡Gracias por avisarnos!";
+    }
+    if (subtitleEl) {
+      subtitleEl.textContent = isAttending
+        ? "Tu confirmación ya quedó registrada. Te esperamos en la gran noche de Robert."
+        : "Tu respuesta ya quedó registrada. Brindaremos recordándote con mucho cariño.";
+    }
+    if (metaEl) {
+      const parts = [];
+      if (record?.name) parts.push(record.name);
+      const passesLabel = isAttending ? formatPassesLabel(record?.passes) : "";
+      if (passesLabel) parts.push(passesLabel);
+      if (parts.length > 0) {
+        metaEl.textContent = parts.join(" · ");
+        metaEl.classList.remove("hidden");
+      }
+    }
+    confirmedCard.classList.remove("hidden");
+  }
+}
+
+async function syncServerConfirmedRsvp() {
+  if (!rsvpForm || !config.appsScriptUrl) return;
+  const guest = resolveCurrentGuest();
+  if (!guest) return;
+
+  try {
+    const res = await fetch(config.appsScriptUrl, { method: "GET", cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const list = Array.isArray(data?.confirmedGuests) ? data.confirmedGuests : [];
+    if (list.length === 0) return;
+
+    const targetId = (guest.id || "").toLowerCase();
+    const targetName = normalizeRsvpKey(guest.name);
+    const match = list.find((item) => {
+      const itemId = String(item?.guestId || "").toLowerCase();
+      const itemName = normalizeRsvpKey(item?.name || item);
+      return (targetId && itemId && itemId === targetId) || (targetName && itemName && itemName === targetName);
+    });
+
+    if (match) {
+      const record = {
+        name: guest.name,
+        attendance: match.attendance === "willNotAttend" ? "willNotAttend" : "willAttend",
+        passes: guest.passes,
+        confirmedAt: Date.now()
+      };
+      saveConfirmedRsvp(getCurrentRsvpKey(), record);
+      lockRsvpAsConfirmed(record);
+    }
+  } catch (_) {
+    // Ignore if older Apps Script deployment doesn't expose confirmedGuests yet
+  }
+}
+
 function setupRsvp() {
   if (!rsvpForm) return;
 
+  // 1) If already confirmed on this device/link, immediately lock and hide the button
+  const existing = findExistingLocalRsvp();
+  if (existing) {
+    lockRsvpAsConfirmed(existing);
+    return;
+  }
+
+  // 2) Background check against Google Sheet (prevents cross-device duplicate confirmations)
+  syncServerConfirmedRsvp();
+
+  let isSubmitting = false;
+
   document.querySelectorAll(".rsvp-choice").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (isSubmitting) return;
       const choice = btn.dataset.attendance || "willAttend";
       if (rsvpAttendanceInput) rsvpAttendanceInput.value = choice;
 
@@ -384,6 +524,11 @@ function setupRsvp() {
 
   rsvpForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (isSubmitting || findExistingLocalRsvp()) {
+      lockRsvpAsConfirmed(findExistingLocalRsvp());
+      return;
+    }
+
     setRsvpStatus("");
 
     const data = new FormData(rsvpForm);
@@ -396,21 +541,38 @@ function setupRsvp() {
       return;
     }
 
+    // Also block if this exact typed name was already confirmed on this device
+    const existingByName = readSavedRsvps()[`name:${normalizeRsvpKey(name)}`];
+    if (existingByName) {
+      lockRsvpAsConfirmed(existingByName);
+      return;
+    }
+
     if (!config.appsScriptUrl) {
       setRsvpStatus("El envío todavía no está conectado.", "error");
       return;
     }
 
+    isSubmitting = true;
     const submitButton = rsvpForm.querySelector('button[type="submit"]');
-    submitButton.disabled = true;
-    submitButton.textContent = "Confirmando…";
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "Confirmando…";
+    }
+
+    const currentGuest = resolveCurrentGuest();
+    const resolvedPasses =
+      attendance === "willAttend"
+        ? String(currentGuest?.passes && Number(currentGuest.passes) > 0 ? Number(currentGuest.passes) : 1)
+        : "0";
 
     try {
       const payload = {
         type: "rsvp",
+        guestId: currentGuest?.id || "",
         name,
         attendance,
-        guests: attendance === "willAttend" ? "1" : "0",
+        guests: resolvedPasses,
         note,
       };
 
@@ -421,25 +583,22 @@ function setupRsvp() {
         body: JSON.stringify(payload),
       });
 
-      rsvpForm.reset();
-      if (rsvpAttendanceInput) rsvpAttendanceInput.value = "willAttend";
-      document.querySelectorAll(".rsvp-choice").forEach((item) => {
-        const isYes = item.dataset.attendance === "willAttend";
-        item.classList.toggle("active", isYes);
-        item.setAttribute("aria-pressed", String(isYes));
-      });
-
-      setRsvpStatus(
-        attendance === "willAttend"
-          ? "¡Confirmación recibida! Te esperamos en la gran noche de Robert."
-          : "Gracias por avisarnos. Tu saludo ha quedado guardado para Robert.",
-        "success"
-      );
+      const record = {
+        guestId: currentGuest?.id || "",
+        name,
+        attendance,
+        passes: attendance === "willAttend" ? Number(resolvedPasses) : 0,
+        confirmedAt: Date.now()
+      };
+      saveConfirmedRsvp(getCurrentRsvpKey(), record);
+      lockRsvpAsConfirmed(record);
     } catch (error) {
+      isSubmitting = false;
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = "Confirmar respuesta";
+      }
       setRsvpStatus("No pudimos registrar tu confirmación. Inténtalo de nuevo.", "error");
-    } finally {
-      submitButton.disabled = false;
-      submitButton.textContent = "Confirmar respuesta";
     }
   });
 }

@@ -18,8 +18,20 @@ function doGet() {
   try {
     const root = getOrCreateFolder(ROOT_FOLDER_NAME);
     const submissions = getOrCreateSheet(root);
-    // Garantiza que la hoja de confirmaciones también exista en la carpeta de Drive
-    getOrCreateRsvpSheet(root);
+    const rsvpSheet = getOrCreateRsvpSheet(root);
+    const rsvpRows = rsvpSheet.getDataRange().getValues();
+    const confirmedGuests = [];
+    for (let j = 1; j < rsvpRows.length; j++) {
+      const rName = String(rsvpRows[j][1] || '').trim();
+      const rAtt = String(rsvpRows[j][2] || '').trim();
+      const rGuestId = String(rsvpRows[j][5] || '').trim();
+      if (!rName) continue;
+      confirmedGuests.push({
+        name: rName,
+        guestId: rGuestId,
+        attendance: rAtt.toLowerCase().indexOf('no ') === 0 ? 'willNotAttend' : 'willAttend'
+      });
+    }
 
     const rows = submissions.getDataRange().getValues();
     const tributes = [];
@@ -50,7 +62,8 @@ function doGet() {
     return jsonResponse({
       ok: true,
       service: 'Robert tribute album',
-      tributes: tributes
+      tributes: tributes,
+      confirmedGuests: confirmedGuests
     });
   } catch (error) {
     console.error(error);
@@ -65,19 +78,34 @@ function doPost(event) {
 
     const root = getOrCreateFolder(ROOT_FOLDER_NAME);
 
-    // 1) Confirmación de asistencia -> hoja dedicada "Confirmaciones de asistencia"
+    // 1) Confirmación de asistencia -> hoja dedicada "Confirmaciones de asistencia" (sin duplicados)
     if (payload.type === 'rsvp') {
       const rsvpSheet = getOrCreateRsvpSheet(root);
+      const guestName = clean(payload.name);
+      const guestId = clean(payload.guestId || '');
+      const normName = normalizeKey(guestName);
+      const normId = guestId.toLowerCase();
+
+      const existingRows = rsvpSheet.getDataRange().getValues();
+      for (let i = 1; i < existingRows.length; i++) {
+        const rowName = normalizeKey(existingRows[i][1]);
+        const rowId = String(existingRows[i][5] || '').trim().toLowerCase();
+        if ((normId && rowId && rowId === normId) || (normName && rowName && rowName === normName)) {
+          return jsonResponse({ ok: true, duplicate: true, savedTo: RSVP_SHEET_NAME });
+        }
+      }
+
       const willAttend = payload.attendance !== 'willNotAttend';
       const attendanceText = willAttend ? 'Sí asistirá' : 'No podrá asistir';
       const parsedGuests = willAttend ? parseGuestsCount(payload.guests) : 0;
 
       rsvpSheet.appendRow([
         new Date(),
-        clean(payload.name),
+        guestName,
         attendanceText,
         parsedGuests,
-        clean(payload.note || payload.message)
+        clean(payload.note || payload.message),
+        guestId
       ]);
 
       return jsonResponse({ ok: true, savedTo: RSVP_SHEET_NAME });
@@ -227,6 +255,15 @@ function getOrCreateRsvpSheet(root) {
 function clean(value) {
   const text = String(value || '').trim();
   return /^[=+\-@]/.test(text) ? "'" + text : text;
+}
+
+function normalizeKey(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 }
 
 function sanitizeFileName(name) {

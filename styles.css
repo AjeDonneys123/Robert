@@ -3525,3 +3525,55 @@ textarea {
     margin: 0 auto;
   }
 }
+
+
+/* ============================================================
+   RSVP CONFIRMED STATE (LOCKS BUTTON AFTER FIRST CONFIRMATION)
+   ============================================================ */
+.rsvp-confirmed-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.7rem;
+  padding: clamp(1.8rem, 4vw, 2.8rem) clamp(1.2rem, 3vw, 2rem);
+}
+
+.rsvp-confirmed-emblem {
+  font-family: "Cinzel", serif;
+  font-size: 1.55rem;
+  letter-spacing: 0.28em;
+  color: var(--gold-bright);
+  text-shadow: 0 0 24px rgba(242, 198, 98, 0.45);
+}
+
+.rsvp-confirmed-title {
+  margin: 0;
+  font-family: "Cinzel", serif;
+  font-size: clamp(1.25rem, 3.2vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+}
+
+.rsvp-confirmed-subtitle {
+  margin: 0;
+  max-width: 440px;
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(1.08rem, 2.4vw, 1.26rem);
+  line-height: 1.55;
+  color: rgba(248, 236, 205, 0.9);
+}
+
+.rsvp-confirmed-meta {
+  margin: 0.35rem 0 0;
+  padding: 0.48rem 1.05rem;
+  border: 1px solid rgba(248, 228, 166, 0.38);
+  background: rgba(217, 176, 92, 0.1);
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fae4a6;
+}
