@@ -270,17 +270,30 @@ async function runWhatsAppSendInMainWorld(params) {
     return null;
   }
 
-  function findMediaCaptionBox() {
-    const editables = document.querySelectorAll('div[contenteditable="true"]');
-    const visibleOutside = [];
+  function findMediaCaptionBox(chatComposer) {
+    const editables = document.querySelectorAll(
+      'div[contenteditable="true"], [data-lexical-editor="true"], [role="textbox"][contenteditable="true"]'
+    );
+    const candidates = [];
     for (const el of editables) {
       if (!isVisible(el)) continue;
-      if (el.closest("footer") || el.closest("#side")) continue;
-      visibleOutside.push(el);
+      if (el.closest("#side")) continue;
+      if (chatComposer && (el === chatComposer || el.contains(chatComposer) || chatComposer.contains(el))) {
+        continue;
+      }
+      candidates.push(el);
     }
-    if (visibleOutside.length === 0) return null;
-    visibleOutside.sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top);
-    return visibleOutside[0];
+    if (candidates.length === 0) return null;
+
+    // Prefer an editable explicitly labeled as caption / comment / message
+    const captionHint = candidates.find((el) => {
+      const meta = `${el.getAttribute("aria-label") || ""} ${el.getAttribute("aria-placeholder") || ""} ${el.getAttribute("title") || ""}`.toLowerCase();
+      return /comentario|caption|l[eé]gende|leyenda|a[ñn]ad|add a|escrib|mensaje|message/.test(meta);
+    });
+    if (captionHint) return captionHint;
+
+    candidates.sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top);
+    return candidates[0];
   }
 
   function findFooterSendButton() {
@@ -344,59 +357,135 @@ async function runWhatsAppSendInMainWorld(params) {
     return null;
   }
 
-  async function typeMultiline(el, text) {
-    if (!el || !text) return;
-    el.focus();
-    await sleepLocal(120);
+  function hasExpectedCaption(el, expectedText) {
+    if (!el || !expectedText) return false;
+    const current = (el.innerText || el.textContent || "").trim();
+    if (!current) return false;
+    const urlMatch = String(expectedText).match(/https?:\/\/\S+/i);
+    if (urlMatch) {
+      return current.includes(urlMatch[0]) || current.includes("http");
+    }
+    return current.length >= Math.min(10, String(expectedText).trim().length);
+  }
 
+  function placeCaretAtEnd(el) {
+    try {
+      const sel = window.getSelection();
+      if (!sel) return;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (_) {}
+  }
+
+  async function fillLexicalText(el, text) {
+    if (!el || !text) return false;
+    const cleanText = String(text).replace(/\r\n/g, "\n").trim();
+    if (!cleanText) return true;
+
+    // Already populated (e.g. carried over natively by WhatsApp Web from ?text=...)
+    if (hasExpectedCaption(el, cleanText)) {
+      return true;
+    }
+
+    dispatchClick(el);
+    el.focus();
+    placeCaretAtEnd(el);
+    await sleepLocal(150);
+
+    // Clear any partial/stale text
     try {
       document.execCommand("selectAll", false, null);
       document.execCommand("delete", false, null);
     } catch (_) {}
+    await sleepLocal(80);
 
-    const lines = String(text).replace(/\r\n/g, "\n").split("\n");
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (line.length > 0) {
-        const inserted = document.execCommand("insertText", false, line);
-        if (!inserted) {
+    // Method 1: Native Lexical ClipboardEvent("paste") with text/plain in MAIN world
+    try {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", cleanText);
+      el.focus();
+      placeCaretAtEnd(el);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt
+        })
+      );
+      await sleepLocal(280);
+      if (hasExpectedCaption(el, cleanText)) {
+        return true;
+      }
+    } catch (_) {}
+
+    // Method 2: Line-by-line execCommand("insertText") with Shift+Enter for newlines
+    try {
+      dispatchClick(el);
+      el.focus();
+      placeCaretAtEnd(el);
+      await sleepLocal(100);
+      const lines = cleanText.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.length > 0) {
+          document.execCommand("insertText", false, line);
+        }
+        if (i < lines.length - 1) {
           el.dispatchEvent(
-            new InputEvent("beforeinput", {
+            new KeyboardEvent("keydown", {
+              key: "Enter",
+              code: "Enter",
+              keyCode: 13,
+              which: 13,
+              shiftKey: true,
               bubbles: true,
-              cancelable: true,
-              inputType: "insertText",
-              data: line
+              cancelable: true
             })
           );
-          el.textContent += line;
-          el.dispatchEvent(new InputEvent("input", { bubbles: true, data: line, inputType: "insertText" }));
+          el.dispatchEvent(
+            new KeyboardEvent("keyup", {
+              key: "Enter",
+              code: "Enter",
+              keyCode: 13,
+              which: 13,
+              shiftKey: true,
+              bubbles: true
+            })
+          );
         }
+        await sleepLocal(25);
       }
-      if (i < lines.length - 1) {
-        el.dispatchEvent(
-          new KeyboardEvent("keydown", {
-            key: "Enter",
-            code: "Enter",
-            keyCode: 13,
-            which: 13,
-            shiftKey: true,
-            bubbles: true,
-            cancelable: true
-          })
-        );
-        el.dispatchEvent(
-          new KeyboardEvent("keyup", {
-            key: "Enter",
-            code: "Enter",
-            keyCode: 13,
-            which: 13,
-            shiftKey: true,
-            bubbles: true
-          })
-        );
+      await sleepLocal(260);
+      if (hasExpectedCaption(el, cleanText)) {
+        return true;
       }
-      await sleepLocal(25);
-    }
+    } catch (_) {}
+
+    // Method 3: InputEvent("beforeinput", { inputType: "insertFromPaste", dataTransfer })
+    try {
+      const dt2 = new DataTransfer();
+      dt2.setData("text/plain", cleanText);
+      el.focus();
+      placeCaretAtEnd(el);
+      el.dispatchEvent(
+        new InputEvent("beforeinput", {
+          bubbles: true,
+          cancelable: true,
+          inputType: "insertFromPaste",
+          dataTransfer: dt2,
+          data: cleanText
+        })
+      );
+      await sleepLocal(260);
+      if (hasExpectedCaption(el, cleanText)) {
+        return true;
+      }
+    } catch (_) {}
+
+    return hasExpectedCaption(el, cleanText);
   }
 
   async function waitForChatReady(timeoutMs = 28000) {
@@ -534,17 +623,17 @@ async function runWhatsAppSendInMainWorld(params) {
     return waitForChatReady(12000);
   }
 
-  async function waitForMediaPreview(timeoutMs = 4000) {
+  async function waitForMediaPreview(chatComposer, timeoutMs = 4000) {
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
       const sendBtn = findMediaPreviewSendButton();
       const blobImg = findMediaPreviewBlobImage();
       if (sendBtn || blobImg) {
-        await sleepLocal(250);
+        await sleepLocal(300);
         return {
           ok: true,
           sendBtn: findMediaPreviewSendButton(),
-          captionBox: findMediaCaptionBox()
+          captionBox: findMediaCaptionBox(chatComposer)
         };
       }
       await sleepLocal(220);
@@ -567,7 +656,7 @@ async function runWhatsAppSendInMainWorld(params) {
         clipboardData: dt
       });
       composer.dispatchEvent(pasteEvent);
-      const pasted = await waitForMediaPreview(2800);
+      const pasted = await waitForMediaPreview(composer, 2800);
       if (pasted.ok) return pasted;
       diag.push("paste:no");
     } catch (e) {
@@ -587,7 +676,7 @@ async function runWhatsAppSendInMainWorld(params) {
         });
         dropTarget.dispatchEvent(evt);
       });
-      const dropped = await waitForMediaPreview(3000);
+      const dropped = await waitForMediaPreview(composer, 3000);
       if (dropped.ok) return dropped;
       diag.push("drop:no");
     } catch (e) {
@@ -625,7 +714,7 @@ async function runWhatsAppSendInMainWorld(params) {
           imageInput.dispatchEvent(new Event("input", { bubbles: true }));
           imageInput.dispatchEvent(new Event("change", { bubbles: true }));
 
-          const attached = await waitForMediaPreview(5000);
+          const attached = await waitForMediaPreview(composer, 5000);
           if (attached.ok) return attached;
           diag.push("inputChange:noPreview");
         }
@@ -638,6 +727,32 @@ async function runWhatsAppSendInMainWorld(params) {
       ok: false,
       error: `No se pudo adjuntar la imagen en WhatsApp Web (${diag.join(", ")}).`
     };
+  }
+
+  async function sendComposerText(caption) {
+    const composer = findChatComposer();
+    if (!composer) return false;
+    const filled = await fillLexicalText(composer, caption);
+    if (!filled) return false;
+    await sleepLocal(350);
+    const sendBtn = findFooterSendButton();
+    if (sendBtn) {
+      dispatchClick(sendBtn);
+    } else {
+      composer.focus();
+      composer.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          code: "Enter",
+          keyCode: 13,
+          which: 13,
+          bubbles: true,
+          cancelable: true
+        })
+      );
+    }
+    await sleepLocal(650);
+    return true;
   }
 
   try {
@@ -654,10 +769,20 @@ async function runWhatsAppSendInMainWorld(params) {
         return { ok: false, code: "ATTACH_FAILED", error: preview.error };
       }
 
-      await sleepLocal(350);
-      const captionBox = preview.captionBox || findMediaCaptionBox();
+      // Wait up to 3.5s for the media preview caption box to mount
+      let captionBox = preview.captionBox || findMediaCaptionBox(ready.composer);
+      if (!captionBox && params.caption) {
+        const capStart = Date.now();
+        while (Date.now() - capStart < 3500) {
+          captionBox = findMediaCaptionBox(ready.composer);
+          if (captionBox) break;
+          await sleepLocal(200);
+        }
+      }
+
+      let captionVerified = !params.caption;
       if (captionBox && params.caption) {
-        await typeMultiline(captionBox, params.caption);
+        captionVerified = await fillLexicalText(captionBox, params.caption);
         await sleepLocal(450);
       }
 
@@ -708,30 +833,30 @@ async function runWhatsAppSendInMainWorld(params) {
       }
 
       await sleepLocal(750);
-      return { ok: true };
+
+      // Guaranteed delivery: if caption could not be verified inside the media preview,
+      // immediately send the text + personalized link as the next message so both always arrive!
+      if (!captionVerified && params.caption) {
+        const sentFollowUp = await sendComposerText(params.caption);
+        if (!sentFollowUp) {
+          return {
+            ok: false,
+            code: "CAPTION_NOT_SENT",
+            error: "Se envió la imagen, pero no se pudo enviar el texto con el enlace."
+          };
+        }
+        return { ok: true, mode: "image_plus_message" };
+      }
+
+      return { ok: true, mode: "image_with_caption" };
     }
 
     // Text-only mode
-    await typeMultiline(ready.composer, params.caption);
-    await sleepLocal(350);
-    const sendBtn = findFooterSendButton();
-    if (sendBtn) {
-      dispatchClick(sendBtn);
-    } else {
-      ready.composer.focus();
-      ready.composer.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "Enter",
-          code: "Enter",
-          keyCode: 13,
-          which: 13,
-          bubbles: true,
-          cancelable: true
-        })
-      );
+    const sentText = await sendComposerText(params.caption);
+    if (!sentText) {
+      return { ok: false, code: "TEXT_NOT_SENT", error: "No se pudo escribir el mensaje en WhatsApp Web." };
     }
-    await sleepLocal(700);
-    return { ok: true };
+    return { ok: true, mode: "text_only" };
   } catch (err) {
     return {
       ok: false,
@@ -780,7 +905,10 @@ async function executeDirectSend(payload) {
     }
 
     if (cleanPhone) {
-      const targetUrl = `https://web.whatsapp.com/send?phone=${encodeURIComponent(cleanPhone)}`;
+      const captionStr = String(payload.caption || "").trim();
+      const targetUrl = captionStr
+        ? `https://web.whatsapp.com/send?phone=${encodeURIComponent(cleanPhone)}&text=${encodeURIComponent(captionStr)}`
+        : `https://web.whatsapp.com/send?phone=${encodeURIComponent(cleanPhone)}`;
       const loadPromise = waitForTabComplete(waTab.id, 22000);
       await chrome.tabs.update(waTab.id, { url: targetUrl, active: true });
       await loadPromise;
@@ -789,7 +917,7 @@ async function executeDirectSend(payload) {
         return { ok: false, code: "ABORTED", error: "Envío detenido por el usuario." };
       }
 
-      await sleep(900);
+      await sleep(1100);
     }
 
     const execResults = await chrome.scripting.executeScript({
