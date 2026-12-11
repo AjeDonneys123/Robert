@@ -3,6 +3,7 @@
   if (!root) return;
 
   const STORAGE_KEY = "don_robert_wa_center_v1";
+  const LATEST_EXTENSION_VERSION = "1.3.0";
   const DEFAULT_PUBLIC_BASE_URL = "https://ajedonneys123.github.io/Robert/";
   const DEFAULT_TEMPLATE = [
     "🥂✨ ¡Hola! Te invitamos con mucho cariño a celebrar los *65 años de Robert*.",
@@ -72,6 +73,7 @@
     filter: "all",
     search: "",
     extensionReady: document.documentElement.getAttribute("data-robert-wa-extension") === "ready",
+    extensionVersion: document.documentElement.getAttribute("data-robert-wa-version") || "",
     whatsappOpen: false,
     whatsappLoggedIn: false,
     whatsappQrVisible: false,
@@ -364,6 +366,7 @@
 
     if (data.type === "ROBERT_WA_EXTENSION_READY") {
       state.extensionReady = true;
+      state.extensionVersion = String(data.version || document.documentElement.getAttribute("data-robert-wa-version") || "");
       refreshExtensionStatus();
       return;
     }
@@ -419,6 +422,8 @@
   async function refreshExtensionStatus() {
     if (document.documentElement.getAttribute("data-robert-wa-extension") === "ready") {
       state.extensionReady = true;
+      state.extensionVersion =
+        document.documentElement.getAttribute("data-robert-wa-version") || state.extensionVersion || "";
     }
     if (!state.extensionReady) {
       state.whatsappOpen = false;
@@ -483,10 +488,16 @@
   function renderStatusPills() {
     if (extPill) {
       if (state.extensionReady) {
-        extPill.textContent = "Extensión conectada ✓";
-        extPill.className = "wa-pill is-ok";
+        const installed = state.extensionVersion || "1.0.0";
+        if (installed === LATEST_EXTENSION_VERSION) {
+          extPill.textContent = `Extensión v${installed} conectada ✓`;
+          extPill.className = "wa-pill is-ok";
+        } else {
+          extPill.textContent = `Extensión v${installed} (actualizar a v${LATEST_EXTENSION_VERSION})`;
+          extPill.className = "wa-pill is-warn";
+        }
       } else {
-        extPill.textContent = "Extensión no instalada";
+        extPill.textContent = `Extensión no instalada (v${LATEST_EXTENSION_VERSION})`;
         extPill.className = "wa-pill is-warn";
       }
     }
