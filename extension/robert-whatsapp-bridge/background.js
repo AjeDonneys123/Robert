@@ -28,7 +28,11 @@ function normalizePhone(raw) {
 }
 
 async function findWhatsAppTab() {
-  const tabs = await chrome.tabs.query({ url: WA_URL_PATTERN });
+  let tabs = await chrome.tabs.query({ url: WA_URL_PATTERN });
+  if (!tabs || tabs.length === 0) {
+    const allTabs = await chrome.tabs.query({});
+    tabs = allTabs.filter((t) => String(t.url || "").startsWith("https://web.whatsapp.com"));
+  }
   if (!tabs || tabs.length === 0) return null;
   const active = tabs.find((t) => t.active);
   return active || tabs[0];
@@ -114,13 +118,17 @@ async function getStatus() {
     };
   }
 
-  const ping = await ensureWhatsAppScript(waTab.id);
+  const ping = await Promise.race([
+    ensureWhatsAppScript(waTab.id),
+    sleep(1800).then(() => ({ ok: false, timedOut: true }))
+  ]);
+
   return {
     ok: true,
     extensionReady: true,
     whatsappOpen: true,
     whatsappTabId: waTab.id,
-    whatsappLoggedIn: Boolean(ping?.loggedIn),
+    whatsappLoggedIn: ping?.timedOut ? true : Boolean(ping?.loggedIn),
     whatsappQrVisible: Boolean(ping?.qrVisible),
     busy: activeSending
   };

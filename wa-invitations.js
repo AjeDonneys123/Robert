@@ -3,7 +3,7 @@
   if (!root) return;
 
   const STORAGE_KEY = "don_robert_wa_center_v1";
-  const LATEST_EXTENSION_VERSION = "1.3.0";
+  const LATEST_EXTENSION_VERSION = "1.3.1";
   const DEFAULT_PUBLIC_BASE_URL = "https://ajedonneys123.github.io/Robert/";
   const DEFAULT_TEMPLATE = [
     "🥂✨ ¡Hola! Te invitamos con mucho cariño a celebrar los *65 años de Robert*.",
@@ -438,6 +438,9 @@
       state.whatsappLoggedIn = Boolean(res.whatsappLoggedIn);
       state.whatsappQrVisible = Boolean(res.whatsappQrVisible);
     } else {
+      if (res?.code === "EXTENSION_RELOADED" || res?.code === "TIMEOUT" || res?.code === "NO_EXTENSION") {
+        state.extensionReady = false;
+      }
       state.whatsappOpen = false;
       state.whatsappLoggedIn = false;
     }
@@ -853,7 +856,7 @@
     await refreshExtensionStatus();
 
     if (!state.extensionReady) {
-      alert("Instala y activa primero la extensión de Chrome (descárgala desde el botón superior) y recarga esta página.");
+      alert("La extensión se actualizó o no está conectada en esta pestaña. Recarga esta página (Cmd+R / F5) e inténtalo de nuevo.");
       return;
     }
     if (!state.whatsappOpen) {
@@ -885,7 +888,7 @@
     await refreshExtensionStatus();
 
     if (!state.extensionReady) {
-      alert("Instala y activa primero la extensión de Chrome y recarga esta página.");
+      alert("La extensión se actualizó o no está conectada en esta pestaña. Recarga esta página (Cmd+R / F5) e inténtalo de nuevo.");
       return;
     }
     if (!state.whatsappOpen) {
