@@ -3,7 +3,7 @@
   if (!root) return;
 
   const STORAGE_KEY = "don_robert_wa_center_v1";
-  const LATEST_EXTENSION_VERSION = "1.3.2";
+  const LATEST_EXTENSION_VERSION = "1.3.3";
   const CARD_IMAGE_VERSION = "20261210c";
   const DEFAULT_PUBLIC_BASE_URL = "https://ajedonneys123.github.io/Robert/";
   const DEFAULT_TEMPLATE = [

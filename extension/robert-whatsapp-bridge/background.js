@@ -1,5 +1,5 @@
 const WA_URL_PATTERN = "https://web.whatsapp.com/*";
-const DEFAULT_HOMENAJE_URL = "https://ajedonneys123.github.io/Robert/homenaje.html#envios-whatsapp";
+const DEFAULT_ENVIOS_URL = "https://ajedonneys123.github.io/Robert/envios.html";
 
 let activeSending = false;
 let abortRequested = false;
@@ -1011,11 +1011,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.type === "ROBERT_WA_OPEN_HOMENAJE") {
     (async () => {
-      const target = message.url || DEFAULT_HOMENAJE_URL;
+      const target = message.url || DEFAULT_ENVIOS_URL;
       const tabs = await chrome.tabs.query({});
-      const existing = tabs.find((t) => String(t.url || "").includes("homenaje.html"));
+      const existing = tabs.find((t) => String(t.url || "").includes("envios.html"));
       if (existing) {
         await chrome.tabs.update(existing.id, { active: true });
+        if (existing.windowId) {
+          await chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
+        }
         sendResponse({ ok: true, tabId: existing.id, reused: true });
         return;
       }

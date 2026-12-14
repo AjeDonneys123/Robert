@@ -8,14 +8,14 @@
 
   try {
     document.documentElement.setAttribute("data-robert-wa-extension", "ready");
-    document.documentElement.setAttribute("data-robert-wa-version", "1.3.2");
+    document.documentElement.setAttribute("data-robert-wa-version", "1.3.3");
   } catch (_) {}
 
   window.postMessage(
     {
       source: "robert-wa-extension",
       type: "ROBERT_WA_EXTENSION_READY",
-      version: "1.3.2"
+      version: "1.3.3"
     },
     "*"
   );
