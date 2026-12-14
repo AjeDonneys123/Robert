@@ -531,16 +531,11 @@
   function renderStatusPills() {
     if (extPill) {
       if (state.extensionReady) {
-        const installed = state.extensionVersion || "1.0.0";
-        if (installed === LATEST_EXTENSION_VERSION) {
-          extPill.textContent = `Extensión v${installed} conectada ✓`;
-          extPill.className = "wa-pill is-ok";
-        } else {
-          extPill.textContent = `Extensión v${installed} (actualizar a v${LATEST_EXTENSION_VERSION})`;
-          extPill.className = "wa-pill is-warn";
-        }
+        const installed = state.extensionVersion ? ` v${state.extensionVersion}` : "";
+        extPill.textContent = `Extensión${installed} conectada ✓`;
+        extPill.className = "wa-pill is-ok";
       } else {
-        extPill.textContent = `Extensión no instalada (v${LATEST_EXTENSION_VERSION})`;
+        extPill.textContent = "Extensión no conectada";
         extPill.className = "wa-pill is-warn";
       }
     }
