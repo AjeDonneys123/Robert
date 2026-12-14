@@ -3170,7 +3170,8 @@ textarea {
 }
 
 .wa-btn-gold:disabled,
-.wa-btn-send:disabled {
+.wa-btn-send:disabled,
+.wa-btn-danger:disabled {
   opacity: 0.42;
   cursor: not-allowed;
 }

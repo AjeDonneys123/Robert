@@ -511,6 +511,7 @@
   const sendSelectedBtn = root.querySelector("#wa-send-selected");
   const stopSendingBtn = root.querySelector("#wa-stop-sending");
   const resetLogBtn = root.querySelector("#wa-reset-log");
+  const deleteSelectedBtn = root.querySelector("#wa-delete-selected");
   const toggleAddPersonBtn = root.querySelector("#wa-toggle-add-person");
   const addPersonPanel = root.querySelector("#wa-add-person-panel");
   const addNameInput = root.querySelector("#wa-add-name");
@@ -594,7 +595,8 @@
 
   function updateToolbarCounts() {
     const all = getAllGuests();
-    const validSelected = Array.from(state.selectedIds).filter((id) => {
+    const totalSelected = Array.from(state.selectedIds).filter((id) => all.some((x) => x.id === id));
+    const validSelected = totalSelected.filter((id) => {
       const g = all.find((x) => x.id === id);
       return g && g.phone;
     });
@@ -603,6 +605,11 @@
 
     if (statsSummary) {
       statsSummary.textContent = `${all.length} invitados · ${withPhoneCount} con teléfono · ${sentCount} enviados desde aquí`;
+    }
+
+    if (deleteSelectedBtn) {
+      deleteSelectedBtn.textContent = `Eliminar seleccionados (${totalSelected.length})`;
+      deleteSelectedBtn.disabled = state.sending || totalSelected.length === 0;
     }
 
     if (sendSelectedBtn) {
@@ -645,13 +652,13 @@
       if (log?.status === "error") tr.classList.add("is-error");
       if (log?.status === "sending") tr.classList.add("is-sending");
 
-      // 1. Checkbox
+      // 1. Checkbox (enabled for all guests so anyone can be selected for deletion or sending)
       const tdCheck = document.createElement("td");
       const cb = document.createElement("input");
       cb.type = "checkbox";
       cb.className = "wa-checkbox";
       cb.checked = state.selectedIds.has(guest.id);
-      cb.disabled = !guest.phone || state.sending;
+      cb.disabled = state.sending;
       cb.addEventListener("change", () => {
         if (cb.checked) state.selectedIds.add(guest.id);
         else state.selectedIds.delete(guest.id);
@@ -813,6 +820,30 @@
       };
     }
     saveState();
+  }
+
+  function deleteSelectedGuestsPermanently() {
+    if (state.sending) return;
+    const all = getAllGuests();
+    const targets = all.filter((g) => state.selectedIds.has(g.id));
+    if (targets.length === 0) return;
+
+    const msg =
+      targets.length === 1
+        ? `¿Eliminar definitivamente a "${targets[0].name}" de la lista?`
+        : `¿Eliminar definitivamente a las ${targets.length} personas seleccionadas de la lista?`;
+    if (!confirm(msg)) return;
+
+    const targetIds = new Set(targets.map((g) => g.id));
+    state.customGuests = state.customGuests.filter((x) => !targetIds.has(x.id));
+    targets.forEach((g) => {
+      if (!g.isCustom) state.deletedIds.add(g.id);
+      state.selectedIds.delete(g.id);
+      delete state.sendLog[g.id];
+      delete state.overrides[g.id];
+    });
+    saveState();
+    renderTable();
   }
 
   function deleteGuestPermanently(guest) {
@@ -1178,10 +1209,14 @@
     });
   });
 
+  if (deleteSelectedBtn) {
+    deleteSelectedBtn.addEventListener("click", deleteSelectedGuestsPermanently);
+  }
+
   if (selectVisibleBtn) {
     selectVisibleBtn.addEventListener("click", () => {
       getFilteredGuests().forEach((g) => {
-        if (g.phone) state.selectedIds.add(g.id);
+        state.selectedIds.add(g.id);
       });
       renderTable();
     });
