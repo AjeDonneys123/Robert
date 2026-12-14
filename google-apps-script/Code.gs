@@ -1,6 +1,7 @@
 const ROOT_FOLDER_NAME = 'Cumpleaños Robert';
 const TRIBUTES_SHEET_NAME = 'Mensajes y canciones';
 const RSVP_SHEET_NAME = 'Confirmaciones de asistencia';
+const WA_STATE_FILE_NAME = 'wa-list-state.json';
 
 /**
  * Ejecuta esta función una vez desde el editor de Apps Script si deseas
@@ -63,7 +64,8 @@ function doGet() {
       ok: true,
       service: 'Robert tribute album',
       tributes: tributes,
-      confirmedGuests: confirmedGuests
+      confirmedGuests: confirmedGuests,
+      waListState: readWaListState(root)
     });
   } catch (error) {
     console.error(error);
@@ -77,6 +79,74 @@ function doPost(event) {
     validatePayload(payload);
 
     const root = getOrCreateFolder(ROOT_FOLDER_NAME);
+
+    // 0) Sincronización compartida de la lista WhatsApp (eliminar / agregar / editar / enviados para todos)
+    if (payload.type === 'wa_list_sync') {
+      const lock = LockService.getScriptLock();
+      lock.waitLock(10000);
+      try {
+        const waState = readWaListState(root);
+        const action = String(payload.action || '');
+
+        if (action === 'delete') {
+          const ids = Array.isArray(payload.ids) ? payload.ids.map(String) : [];
+          const idSet = {};
+          ids.forEach(function (id) { idSet[id] = true; });
+
+          waState.customGuests = (waState.customGuests || []).filter(function (g) {
+            return !idSet[String(g.id)];
+          });
+          const deletedMap = {};
+          (waState.deletedIds || []).forEach(function (id) { deletedMap[String(id)] = true; });
+          ids.forEach(function (id) {
+            if (id.indexOf('custom-') !== 0) deletedMap[id] = true;
+            if (waState.overrides) delete waState.overrides[id];
+            if (waState.sendLog) delete waState.sendLog[id];
+          });
+          waState.deletedIds = Object.keys(deletedMap);
+        } else if (action === 'add') {
+          const incoming = Array.isArray(payload.guests) ? payload.guests : [];
+          const existingMap = {};
+          (waState.customGuests || []).forEach(function (g) { existingMap[String(g.id)] = true; });
+          incoming.forEach(function (g) {
+            if (!g || !g.id || !g.name || existingMap[String(g.id)]) return;
+            waState.customGuests.unshift(g);
+            existingMap[String(g.id)] = true;
+          });
+        } else if (action === 'update') {
+          const id = String(payload.id || '');
+          const field = String(payload.field || '');
+          if (id && field) {
+            let updatedCustom = false;
+            (waState.customGuests || []).forEach(function (g) {
+              if (String(g.id) === id) {
+                g[field] = payload.value;
+                updatedCustom = true;
+              }
+            });
+            if (!updatedCustom) {
+              if (!waState.overrides) waState.overrides = {};
+              if (!waState.overrides[id]) waState.overrides[id] = {};
+              waState.overrides[id][field] = payload.value;
+            }
+          }
+        } else if (action === 'mark_sent') {
+          const id = String(payload.id || '');
+          if (id && payload.entry) {
+            if (!waState.sendLog) waState.sendLog = {};
+            waState.sendLog[id] = payload.entry;
+          }
+        } else if (action === 'reset_log') {
+          waState.sendLog = {};
+        }
+
+        waState.updatedAt = new Date().toISOString();
+        writeWaListState(root, waState);
+        return jsonResponse({ ok: true, waListState: waState });
+      } finally {
+        lock.releaseLock();
+      }
+    }
 
     // 1) Confirmación de asistencia -> hoja dedicada "Confirmaciones de asistencia" (sin duplicados)
     if (payload.type === 'rsvp') {
@@ -166,8 +236,9 @@ function toDirectPhotoUrl(url) {
 }
 
 function validatePayload(payload) {
-  const validTypes = ['rsvp', 'foto', 'musica', 'mensaje'];
+  const validTypes = ['rsvp', 'foto', 'musica', 'mensaje', 'wa_list_sync'];
   if (!validTypes.includes(payload.type)) throw new Error('Tipo de envío no válido');
+  if (payload.type === 'wa_list_sync') return;
   if (!payload.name || String(payload.name).length > 80) throw new Error('Nombre no válido');
   if (String(payload.message || payload.note || '').length > 1000) throw new Error('Mensaje demasiado largo');
   if (payload.type === 'rsvp') return;
@@ -268,6 +339,36 @@ function normalizeKey(value) {
 
 function sanitizeFileName(name) {
   return String(name || 'foto').replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ._-]/g, '_').slice(0, 120);
+}
+
+function readWaListState(root) {
+  const empty = { deletedIds: [], customGuests: [], overrides: {}, sendLog: {}, updatedAt: '' };
+  try {
+    const files = root.getFilesByName(WA_STATE_FILE_NAME);
+    if (!files.hasNext()) return empty;
+    const raw = files.next().getBlob().getDataAsString('UTF-8');
+    const parsed = JSON.parse(raw || '{}');
+    return {
+      deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : [],
+      customGuests: Array.isArray(parsed.customGuests) ? parsed.customGuests : [],
+      overrides: parsed.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {},
+      sendLog: parsed.sendLog && typeof parsed.sendLog === 'object' ? parsed.sendLog : {},
+      updatedAt: String(parsed.updatedAt || '')
+    };
+  } catch (err) {
+    console.warn('Error leyendo wa-list-state.json:', err);
+    return empty;
+  }
+}
+
+function writeWaListState(root, state) {
+  const content = JSON.stringify(state);
+  const files = root.getFilesByName(WA_STATE_FILE_NAME);
+  if (files.hasNext()) {
+    files.next().setContent(content);
+    return;
+  }
+  root.createFile(WA_STATE_FILE_NAME, content, MimeType.PLAIN_TEXT);
 }
 
 function jsonResponse(data) {

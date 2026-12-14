@@ -6,6 +6,7 @@
   const LATEST_EXTENSION_VERSION = "1.3.3";
   const CARD_IMAGE_VERSION = "20261210c";
   const DEFAULT_PUBLIC_BASE_URL = "https://ajedonneys123.github.io/Robert/";
+  const appsScriptUrl = (window.DON_ROBERT_CONFIG && window.DON_ROBERT_CONFIG.appsScriptUrl) || "";
   const DEFAULT_TEMPLATE = [
     "🥂✨ ¡Hola! Te invitamos con mucho cariño a celebrar los *65 años de Robert*.",
     "",
@@ -80,6 +81,7 @@
     whatsappOpen: false,
     whatsappLoggedIn: false,
     whatsappQrVisible: false,
+    dbSyncStatus: "loading", // "synced" | "local_only" | "loading"
     sending: false,
     stopRequested: false
   };
@@ -498,6 +500,7 @@
      ============================================================ */
   const extPill = root.querySelector("#wa-ext-pill");
   const waPill = root.querySelector("#wa-tab-pill");
+  const dbPill = root.querySelector("#wa-db-pill");
   const openWaBtn = root.querySelector("#wa-open-tab-btn");
   const refreshBtn = root.querySelector("#wa-refresh-status-btn");
   const baseUrlInput = root.querySelector("#wa-base-url");
@@ -571,6 +574,79 @@
         waPill.textContent = "WhatsApp Web cargando…";
         waPill.className = "wa-pill is-warn";
       }
+    }
+
+    if (dbPill) {
+      if (state.dbSyncStatus === "synced") {
+        dbPill.textContent = "BDD compartida ✓";
+        dbPill.className = "wa-pill is-ok";
+        dbPill.title = "Los cambios (agregar, eliminar, enviados) se guardan en Google Drive para todos.";
+      } else if (state.dbSyncStatus === "local_only") {
+        dbPill.textContent = "BDD local (actualizar Apps Script)";
+        dbPill.className = "wa-pill is-warn";
+        dbPill.title = "Actualiza google-apps-script/Code.gs en Apps Script para compartir cambios entre computadoras.";
+      } else {
+        dbPill.textContent = "Sincronizando BDD…";
+        dbPill.className = "wa-pill is-muted";
+      }
+    }
+  }
+
+  async function pushRemoteDbAction(action, extra = {}) {
+    if (!appsScriptUrl) return;
+    try {
+      await fetch(appsScriptUrl, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          type: "wa_list_sync",
+          action,
+          ...extra
+        })
+      });
+    } catch (_) {}
+  }
+
+  async function syncFromRemoteDb() {
+    if (!appsScriptUrl) {
+      state.dbSyncStatus = "local_only";
+      renderStatusPills();
+      return;
+    }
+
+    try {
+      const res = await fetch(appsScriptUrl, { method: "GET", cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (!data || !data.waListState || typeof data.waListState !== "object") {
+        state.dbSyncStatus = "local_only";
+        renderStatusPills();
+        return;
+      }
+
+      const remote = data.waListState;
+      // Remote Google Drive DB is the shared source of truth for deletions, additions, edits, and sent statuses
+      const remoteDeleted = new Set(Array.isArray(remote.deletedIds) ? remote.deletedIds.map(String) : []);
+      state.deletedIds = remoteDeleted;
+
+      if (Array.isArray(remote.customGuests)) {
+        state.customGuests = remote.customGuests.filter((g) => g && g.id && !remoteDeleted.has(String(g.id)));
+      }
+      if (remote.overrides && typeof remote.overrides === "object") {
+        state.overrides = remote.overrides;
+      }
+      if (remote.sendLog && typeof remote.sendLog === "object") {
+        state.sendLog = remote.sendLog;
+      }
+
+      state.dbSyncStatus = "synced";
+      saveState();
+      renderStatusPills();
+      renderTable();
+    } catch (_) {
+      state.dbSyncStatus = "local_only";
+      renderStatusPills();
     }
   }
 
@@ -820,6 +896,7 @@
       };
     }
     saveState();
+    pushRemoteDbAction("update", { id: guest.id, field, value });
   }
 
   function deleteSelectedGuestsPermanently() {
@@ -834,7 +911,8 @@
         : `¿Eliminar definitivamente a las ${targets.length} personas seleccionadas de la lista?`;
     if (!confirm(msg)) return;
 
-    const targetIds = new Set(targets.map((g) => g.id));
+    const targetIdsList = targets.map((g) => g.id);
+    const targetIds = new Set(targetIdsList);
     state.customGuests = state.customGuests.filter((x) => !targetIds.has(x.id));
     targets.forEach((g) => {
       if (!g.isCustom) state.deletedIds.add(g.id);
@@ -844,6 +922,7 @@
     });
     saveState();
     renderTable();
+    pushRemoteDbAction("delete", { ids: targetIdsList });
   }
 
   function deleteGuestPermanently(guest) {
@@ -860,6 +939,7 @@
     delete state.overrides[guest.id];
     saveState();
     renderTable();
+    pushRemoteDbAction("delete", { ids: [guest.id] });
   }
 
   function addSinglePerson({ name, rawPhone, passes, list }) {
@@ -889,6 +969,7 @@
     state.customGuests.unshift(guest);
     saveState();
     renderTable();
+    pushRemoteDbAction("add", { guests: [guest] });
     return guest;
   }
 
@@ -982,6 +1063,7 @@
     }
 
     saveState();
+    pushRemoteDbAction("mark_sent", { id: guest.id, entry: state.sendLog[guest.id] });
     renderTable();
     return res;
   }
@@ -1096,7 +1178,8 @@
     if (lines.length === 0) return 0;
 
     let added = 0;
-    lines.forEach((line) => {
+    const newlyAdded = [];
+    lines.forEach((line, idx) => {
       // Support:
       // 1) "Nombre ; Teléfono ; Pases ; Mensaje opcional"
       // 2) "Nombre | Teléfono | Pases"
@@ -1131,11 +1214,11 @@
 
       if (!name) return;
       const num = state.customGuests.length + 1;
-      const id = `custom-${String(num).padStart(2, "0")}`;
-      state.customGuests.push({
+      const id = `custom-${Date.now().toString(36)}-${idx}`;
+      const newGuest = {
         id,
         list: "ecuador",
-        no: num,
+        no: state.customGuests.length + 1,
         name,
         passes,
         country: "PERSONALIZADO",
@@ -1147,13 +1230,16 @@
         note: "Agregado",
         imageFile: "",
         imageFilename: `${id}-${catalogApi.slugify(name)}.jpg`
-      });
+      };
+      state.customGuests.unshift(newGuest);
+      newlyAdded.push(newGuest);
       added++;
     });
 
     if (added > 0) {
       saveState();
       renderTable();
+      pushRemoteDbAction("add", { guests: newlyAdded });
     }
     return added;
   }
@@ -1242,10 +1328,11 @@
 
   if (resetLogBtn) {
     resetLogBtn.addEventListener("click", () => {
-      if (!confirm("¿Limpiar los estados de envío locales (Enviado / Error)?")) return;
+      if (!confirm("¿Limpiar los estados de envío (Enviado / Error) para todos?")) return;
       state.sendLog = {};
       saveState();
       renderTable();
+      pushRemoteDbAction("reset_log");
     });
   }
 
@@ -1261,7 +1348,10 @@
   }
 
   if (refreshBtn) {
-    refreshBtn.addEventListener("click", refreshExtensionStatus);
+    refreshBtn.addEventListener("click", () => {
+      refreshExtensionStatus();
+      syncFromRemoteDb();
+    });
   }
 
   if (toggleAddPersonBtn && addPersonPanel) {
@@ -1341,6 +1431,7 @@
   renderStatusPills();
   renderTable();
   refreshExtensionStatus();
+  syncFromRemoteDb();
   setInterval(() => {
     if (!state.sending) refreshExtensionStatus();
   }, 8000);
