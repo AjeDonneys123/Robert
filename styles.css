@@ -3696,3 +3696,74 @@ textarea {
   line-height: 1.55;
   color: rgba(248, 236, 205, 0.9);
 }
+
+
+/* ============================================================
+   BOTONES AGREGAR PERSONA / ELIMINAR EN LISTA WHATSAPP
+   ============================================================ */
+.wa-add-person-panel {
+  margin-bottom: 1.1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(248, 228, 166, 0.36);
+  background: rgba(15, 12, 8, 0.86);
+  border-radius: 6px;
+}
+
+.wa-add-title {
+  margin: 0 0 0.8rem;
+  font-family: "Cinzel", serif;
+  font-size: 0.86rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.wa-add-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1.2fr 0.6fr 0.9fr;
+  gap: 0.75rem;
+}
+
+.wa-add-grid select {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border-radius: 4px;
+  border: 1px solid rgba(248, 228, 166, 0.28);
+  background: rgba(8, 7, 6, 0.82);
+  color: #f9efd8;
+  font-family: inherit;
+  font-size: 0.94rem;
+}
+
+.wa-btn-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.42rem 0.68rem;
+  border-radius: 4px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(220, 38, 38, 0.14);
+  color: #fca5a5;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.18s ease, opacity 0.18s ease;
+}
+
+.wa-btn-delete:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.3);
+}
+
+.wa-btn-delete:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 820px) {
+  .wa-add-grid {
+    grid-template-columns: 1fr;
+  }
+}

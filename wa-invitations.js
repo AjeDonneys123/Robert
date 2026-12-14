@@ -56,6 +56,7 @@
           delaySeconds: state.delaySeconds,
           overrides: state.overrides,
           customGuests: state.customGuests,
+          deletedIds: Array.from(state.deletedIds),
           sendLog: state.sendLog
         })
       );
@@ -69,6 +70,7 @@
     delaySeconds: Number(saved.delaySeconds) >= 2 ? Number(saved.delaySeconds) : 6,
     overrides: saved.overrides || {},
     customGuests: Array.isArray(saved.customGuests) ? saved.customGuests : [],
+    deletedIds: new Set(Array.isArray(saved.deletedIds) ? saved.deletedIds : []),
     sendLog: saved.sendLog || {},
     selectedIds: new Set(),
     filter: "all",
@@ -99,33 +101,37 @@
   }
 
   function getAllGuests() {
-    const merged = catalogApi.guests.map((base) => {
-      const ov = state.overrides[base.id];
-      if (!ov) return { ...base, isModified: false, isCustom: false };
-      const nextName = ov.name !== undefined ? ov.name : base.name;
-      const nextPasses = ov.passes !== undefined ? ov.passes : base.passes;
-      const nextPhone = ov.phone !== undefined ? catalogApi.normalizePhone(ov.phone) : base.phone;
-      const customMessage = ov.customMessage !== undefined ? ov.customMessage : "";
-      const isModified = nextName !== base.name || String(nextPasses ?? "") !== String(base.passes ?? "");
-      return {
-        ...base,
-        name: nextName,
-        passes: nextPasses,
-        phone: nextPhone,
-        customMessage,
-        isModified,
-        isCustom: false
-      };
-    });
+    const merged = catalogApi.guests
+      .filter((base) => !state.deletedIds.has(base.id))
+      .map((base) => {
+        const ov = state.overrides[base.id];
+        if (!ov) return { ...base, isModified: false, isCustom: false };
+        const nextName = ov.name !== undefined ? ov.name : base.name;
+        const nextPasses = ov.passes !== undefined ? ov.passes : base.passes;
+        const nextPhone = ov.phone !== undefined ? catalogApi.normalizePhone(ov.phone) : base.phone;
+        const customMessage = ov.customMessage !== undefined ? ov.customMessage : "";
+        const isModified = nextName !== base.name || String(nextPasses ?? "") !== String(base.passes ?? "");
+        return {
+          ...base,
+          name: nextName,
+          passes: nextPasses,
+          phone: nextPhone,
+          customMessage,
+          isModified,
+          isCustom: false
+        };
+      });
 
-    const customs = state.customGuests.map((item) => ({
-      ...item,
-      phone: catalogApi.normalizePhone(item.phone),
-      isModified: true,
-      isCustom: true
-    }));
+    const customs = state.customGuests
+      .filter((item) => !state.deletedIds.has(item.id))
+      .map((item) => ({
+        ...item,
+        phone: catalogApi.normalizePhone(item.phone),
+        isModified: true,
+        isCustom: true
+      }));
 
-    return [...merged, ...customs];
+    return [...customs, ...merged];
   }
 
   function formatPassesText(passes) {
@@ -505,6 +511,13 @@
   const sendSelectedBtn = root.querySelector("#wa-send-selected");
   const stopSendingBtn = root.querySelector("#wa-stop-sending");
   const resetLogBtn = root.querySelector("#wa-reset-log");
+  const toggleAddPersonBtn = root.querySelector("#wa-toggle-add-person");
+  const addPersonPanel = root.querySelector("#wa-add-person-panel");
+  const addNameInput = root.querySelector("#wa-add-name");
+  const addPhoneInput = root.querySelector("#wa-add-phone");
+  const addPassesInput = root.querySelector("#wa-add-passes");
+  const addListSelect = root.querySelector("#wa-add-list");
+  const addCancelBtn = root.querySelector("#wa-add-cancel");
   const toggleImportBtn = root.querySelector("#wa-toggle-import");
   const importPanel = root.querySelector("#wa-import-panel");
   const importTextarea = root.querySelector("#wa-import-text");
@@ -772,7 +785,15 @@
       jpgBtn.title = "Descargar tarjeta JPG personalizada";
       jpgBtn.addEventListener("click", () => downloadGuestCard(guest));
 
-      tdActions.append(sendOneBtn, previewLinkBtn, jpgBtn);
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "wa-btn-delete";
+      deleteBtn.textContent = "Eliminar";
+      deleteBtn.title = "Eliminar definitivamente de la lista";
+      deleteBtn.disabled = state.sending;
+      deleteBtn.addEventListener("click", () => deleteGuestPermanently(guest));
+
+      tdActions.append(sendOneBtn, previewLinkBtn, jpgBtn, deleteBtn);
 
       tr.append(tdCheck, tdThumb, tdName, tdPasses, tdPhone, tdStatus, tdActions);
       fragment.appendChild(tr);
@@ -792,6 +813,52 @@
       };
     }
     saveState();
+  }
+
+  function deleteGuestPermanently(guest) {
+    if (!guest || state.sending) return;
+    if (!confirm(`¿Eliminar definitivamente a "${guest.name}" de la lista?`)) return;
+
+    if (guest.isCustom) {
+      state.customGuests = state.customGuests.filter((x) => x.id !== guest.id);
+    } else {
+      state.deletedIds.add(guest.id);
+    }
+    state.selectedIds.delete(guest.id);
+    delete state.sendLog[guest.id];
+    delete state.overrides[guest.id];
+    saveState();
+    renderTable();
+  }
+
+  function addSinglePerson({ name, rawPhone, passes, list }) {
+    const cleanName = String(name || "").trim();
+    if (!cleanName) return null;
+
+    const normPhone = catalogApi.normalizePhone(rawPhone || "");
+    const parsedPasses = passes !== "" && passes !== null && !Number.isNaN(Number(passes)) ? Number(passes) : null;
+    const id = `custom-${Date.now().toString(36)}`;
+    const guest = {
+      id,
+      list: list === "internacional" ? "internacional" : "ecuador",
+      no: state.customGuests.length + 1,
+      name: cleanName,
+      passes: parsedPasses,
+      country: list === "internacional" ? "INTERNACIONAL" : "ECUADOR",
+      excelSent: false,
+      confirmed: null,
+      rawPhone: normPhone,
+      phone: normPhone,
+      customMessage: "",
+      note: "Agregado",
+      imageFile: "",
+      imageFilename: `${id}-${catalogApi.slugify(cleanName)}.jpg`
+    };
+
+    state.customGuests.unshift(guest);
+    saveState();
+    renderTable();
+    return guest;
   }
 
   async function downloadGuestCard(guest) {
@@ -1162,9 +1229,47 @@
     refreshBtn.addEventListener("click", refreshExtensionStatus);
   }
 
+  if (toggleAddPersonBtn && addPersonPanel) {
+    toggleAddPersonBtn.addEventListener("click", () => {
+      const willOpen = addPersonPanel.classList.contains("hidden");
+      addPersonPanel.classList.toggle("hidden");
+      if (willOpen && addNameInput) {
+        if (importPanel) importPanel.classList.add("hidden");
+        addNameInput.focus();
+      }
+    });
+  }
+
+  if (addCancelBtn && addPersonPanel) {
+    addCancelBtn.addEventListener("click", () => {
+      addPersonPanel.reset();
+      addPersonPanel.classList.add("hidden");
+    });
+  }
+
+  if (addPersonPanel) {
+    addPersonPanel.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const created = addSinglePerson({
+        name: addNameInput?.value || "",
+        rawPhone: addPhoneInput?.value || "",
+        passes: addPassesInput?.value ?? "",
+        list: addListSelect?.value || "ecuador"
+      });
+      if (created) {
+        addPersonPanel.reset();
+        if (addPassesInput) addPassesInput.value = "2";
+        addPersonPanel.classList.add("hidden");
+      }
+    });
+  }
+
   if (toggleImportBtn && importPanel) {
     toggleImportBtn.addEventListener("click", () => {
       importPanel.classList.toggle("hidden");
+      if (addPersonPanel && !importPanel.classList.contains("hidden")) {
+        addPersonPanel.classList.add("hidden");
+      }
     });
   }
 

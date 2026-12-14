@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Josefin+Sans:wght@300;400;500;600&family=Poiret+One&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=20261210e" />
+    <link rel="stylesheet" href="styles.css?v=20261214a" />
   </head>
   <body class="letter-revealed subpage-homenaje">
     <!-- Control flotante discreto para música ambiental -->
@@ -240,14 +240,45 @@
             </div>
 
             <div class="wa-bulk-actions">
+              <button id="wa-toggle-add-person" type="button" class="wa-btn-gold">+ Agregar persona</button>
               <button id="wa-select-visible" type="button" class="wa-btn-ghost">Seleccionar visibles</button>
               <button id="wa-clear-selection" type="button" class="wa-btn-ghost">Limpiar selección</button>
-              <button id="wa-toggle-import" type="button" class="wa-btn-secondary">+ Agregar / pegar lista</button>
+              <button id="wa-toggle-import" type="button" class="wa-btn-secondary">+ Pegar lista</button>
               <button id="wa-reset-log" type="button" class="wa-btn-ghost">Resetear estados</button>
               <button id="wa-send-selected" type="button" class="wa-btn-gold" disabled>Enviar seleccionados directo (0)</button>
               <button id="wa-stop-sending" type="button" class="wa-btn-danger hidden">Detener envío</button>
             </div>
           </div>
+
+          <!-- Formulario rápido para agregar una persona a la lista -->
+          <form id="wa-add-person-panel" class="wa-add-person-panel hidden">
+            <p class="wa-add-title">Agregar nueva persona a la lista</p>
+            <div class="wa-add-grid">
+              <label class="wa-field">
+                <span>Nombre completo</span>
+                <input id="wa-add-name" type="text" required placeholder="Ej: SR. JUAN PEREZ Y SRA." />
+              </label>
+              <label class="wa-field">
+                <span>Teléfono WhatsApp</span>
+                <input id="wa-add-phone" type="text" placeholder="Ej: 0991234567 o +15551234567" />
+              </label>
+              <label class="wa-field">
+                <span>Pases</span>
+                <input id="wa-add-passes" type="number" min="0" max="20" value="2" />
+              </label>
+              <label class="wa-field">
+                <span>Lista / País</span>
+                <select id="wa-add-list">
+                  <option value="ecuador">Ecuador</option>
+                  <option value="internacional">Internacional</option>
+                </select>
+              </label>
+            </div>
+            <div class="wa-import-actions">
+              <button id="wa-add-cancel" type="button" class="wa-btn-ghost">Cancelar</button>
+              <button type="submit" class="wa-btn-gold">Guardar en la lista</button>
+            </div>
+          </form>
 
           <!-- Panel opcional para pegar lista persona:mensaje o nombre;teléfono;pases -->
           <div id="wa-import-panel" class="wa-import-panel hidden">
@@ -325,7 +356,7 @@
     <script src="config.js?v=20261213d"></script>
     <script src="invitados-data.js?v=20261213d"></script>
     <script src="script.js?v=20261213b"></script>
-    <script src="wa-invitations.js?v=20261213d"></script>
+    <script src="wa-invitations.js?v=20261214a"></script>
   </body>
 </html>
 
