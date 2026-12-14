@@ -146,6 +146,7 @@
         <a href="#inicio">Detalles</a>
         <a href="#rsvp">Asistencia</a>
         <a href="#regalo">Obsequios</a>
+        <a href="#escribir-mensaje">Mensaje</a>
       </div>
     </nav>
 
@@ -459,17 +460,65 @@
         </div>
       </section>
 
-      <!-- ENLACE DISCRETO AL LIBRO DE ORO (SEGUNDA PÁGINA) -->
-      <section class="libro-oro-callout" aria-label="Libro de Oro de Robert">
-        <div class="libro-oro-box">
-          <span class="libro-oro-suit" aria-hidden="true">♦</span>
-          <p class="libro-oro-eyebrow">Libro de Oro · Fotos y Homenajes</p>
-          <p class="libro-oro-text">
-            ¿Quieres ver las fotos de su historia o dejarle una dedicatoria especial a Robert?
-          </p>
-          <a class="detail-action-link libro-oro-link" href="homenaje.html">
-            Entrar al Libro de Oro →
-          </a>
+      <!-- SECCIÓN PRIVADA: ESCRÍBELE UN MENSAJE A ROBERT (SIN MOSTRAR LOS MENSAJES DE OTROS; SE RECIBEN EN HOMENAJE.HTML) -->
+      <section class="contribution-section" id="escribir-mensaje" aria-labelledby="write-message-title">
+        <div class="section-heading">
+          <p class="eyebrow">Sé Parte de la Sorpresa</p>
+          <h2 id="write-message-title">Escríbele un Mensaje a Robert</h2>
+          <div class="deco-rule small" aria-hidden="true"><span></span><i>♠</i><span></span></div>
+          <p>Comparte una foto, dedica una canción o escribe unas palabras especiales para celebrar sus 65 años.</p>
+        </div>
+
+        <div class="deco-panel form-shell">
+          <span class="deco-corner tl" aria-hidden="true"></span>
+          <span class="deco-corner tr" aria-hidden="true"></span>
+          <span class="deco-corner bl" aria-hidden="true"></span>
+          <span class="deco-corner br" aria-hidden="true"></span>
+
+          <div class="tabs" role="tablist" aria-label="Tipo de aporte">
+            <button class="tab active" type="button" role="tab" aria-selected="true" data-type="mensaje">♦ Mensaje</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-type="foto">♠ Foto</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-type="musica">♥ Canción</button>
+          </div>
+
+          <form id="tribute-form">
+            <input type="hidden" name="type" id="tribute-type" value="mensaje" />
+
+            <label>
+              Tu nombre
+              <input name="name" type="text" autocomplete="name" maxlength="80" required placeholder="¿Quién envía este recuerdo?" />
+            </label>
+
+            <div class="conditional-field hidden" data-for="foto">
+              <label class="upload-box">
+                <span>Foto para el álbum</span>
+                <input id="photo-file" name="photo" type="file" accept="image/*" />
+                <strong>Seleccionar imagen desde tu teléfono</strong>
+                <small>JPG, PNG o HEIC convertido · Máximo 8 MB</small>
+              </label>
+            </div>
+
+            <div class="conditional-field hidden" data-for="musica">
+              <label>
+                Enlace de YouTube o Spotify
+                <input name="musicUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+              </label>
+            </div>
+
+            <label>
+              <span id="message-label">Tu mensaje para Robert</span>
+              <textarea name="message" rows="4" maxlength="1000" placeholder="Cuéntanos un recuerdo, una frase o un deseo para Robert..."></textarea>
+            </label>
+
+            <button
+              class="button button-gold button-full"
+              type="submit"
+              data-default-label="Enviar mensaje para Robert"
+            >
+              Enviar mensaje para Robert
+            </button>
+            <p id="form-status" class="form-status" role="status"></p>
+          </form>
         </div>
       </section>
     </main>
@@ -483,6 +532,6 @@
     <audio id="background-music" src="assets/vivir-mi-vida-violin-piano.mp3" loop preload="auto"></audio>
     <script src="config.js?v=20261209a"></script>
     <script src="invitados-data.js?v=20261209a"></script>
-    <script src="script.js?v=20261210d"></script>
+    <script src="script.js?v=20261213a"></script>
   </body>
 </html>

@@ -829,6 +829,8 @@ function renderTributeWall() {
 }
 
 async function loadTributes() {
+  if (!document.querySelector("#tribute-wall")) return;
+
   const localTributes = readLocalTributes();
   if (localTributes.length > 0) {
     allTributes = mergeTributes([], localTributes);
@@ -970,8 +972,10 @@ if (tributeForm) {
     }
 
     const submitButton = tributeForm.querySelector('button[type="submit"]');
+    const originalButtonLabel = submitButton.dataset.defaultLabel || submitButton.textContent.trim();
+    const hasTributeWall = Boolean(document.querySelector("#tribute-wall"));
     submitButton.disabled = true;
-    submitButton.textContent = "Publicando…";
+    submitButton.textContent = hasTributeWall ? "Publicando…" : "Enviando…";
 
     try {
       const fileData = file ? await readFileAsBase64(file) : "";
@@ -1005,32 +1009,43 @@ if (tributeForm) {
       };
 
       saveLocalTribute(newTribute);
-      allTributes = mergeTributes([newTribute], allTributes);
-      activeWallFilter = "all";
-      document.querySelectorAll(".wall-filter").forEach((item) => {
-        item.classList.toggle("active", item.dataset.filter === "all");
-      });
-      renderTributeWall();
 
       tributeForm.reset();
       typeInput.value = type;
-      const uploadTitle = document.querySelector(".upload-box strong");
-      if (uploadTitle) uploadTitle.textContent = "Seleccionar imagen desde tu teléfono";
-      setStatus("¡Publicado! Tu homenaje ya aparece en el muro de arriba.", "success");
-
-      const wallSection = document.querySelector("#homenaje");
-      if (wallSection) {
-        wallSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      const currentGuest = resolveCurrentGuest();
+      const tributeNameInput = tributeForm.querySelector('input[name="name"]');
+      if (tributeNameInput && currentGuest?.name) {
+        tributeNameInput.value = currentGuest.name;
       }
 
-      setTimeout(() => {
-        loadTributes();
-      }, 1800);
+      const uploadTitle = document.querySelector(".upload-box strong");
+      if (uploadTitle) uploadTitle.textContent = "Seleccionar imagen desde tu teléfono";
+
+      if (hasTributeWall) {
+        allTributes = mergeTributes([newTribute], allTributes);
+        activeWallFilter = "all";
+        document.querySelectorAll(".wall-filter").forEach((item) => {
+          item.classList.toggle("active", item.dataset.filter === "all");
+        });
+        renderTributeWall();
+        setStatus("¡Publicado! Tu homenaje ya aparece en el muro de arriba.", "success");
+
+        const wallSection = document.querySelector("#homenaje");
+        if (wallSection) {
+          wallSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        setTimeout(() => {
+          loadTributes();
+        }, 1800);
+      } else {
+        setStatus("¡Gracias! Tu mensaje para Robert fue enviado con éxito.", "success");
+      }
     } catch (error) {
       setStatus("No pudimos enviar el recuerdo. Inténtalo de nuevo en unos segundos.", "error");
     } finally {
       submitButton.disabled = false;
-      submitButton.textContent = "Publicar homenaje para Robert";
+      submitButton.textContent = originalButtonLabel;
     }
   });
 }
@@ -1171,6 +1186,11 @@ function setupGuestPersonalization() {
   const rsvpNameInput = rsvpForm?.querySelector('input[name="name"]');
   if (rsvpNameInput && !rsvpNameInput.value) {
     rsvpNameInput.value = guest.name;
+  }
+
+  const tributeNameInput = tributeForm?.querySelector('input[name="name"]');
+  if (tributeNameInput && !tributeNameInput.value) {
+    tributeNameInput.value = guest.name;
   }
 }
 
