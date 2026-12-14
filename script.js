@@ -929,6 +929,34 @@ function readFileAsBase64(file) {
   });
 }
 
+const messageSentOverlay = document.querySelector("#message-sent-overlay");
+const messageSentCloseBtn = document.querySelector("#message-sent-close-btn");
+const messageSentCloseX = document.querySelector("#message-sent-close-x");
+
+function openMessageSentModal() {
+  if (!messageSentOverlay) return;
+  messageSentOverlay.classList.remove("hidden");
+  if (messageSentCloseBtn) messageSentCloseBtn.focus();
+}
+
+function closeMessageSentModal() {
+  if (!messageSentOverlay) return;
+  messageSentOverlay.classList.add("hidden");
+}
+
+if (messageSentOverlay) {
+  if (messageSentCloseBtn) messageSentCloseBtn.addEventListener("click", closeMessageSentModal);
+  if (messageSentCloseX) messageSentCloseX.addEventListener("click", closeMessageSentModal);
+  messageSentOverlay.addEventListener("click", (e) => {
+    if (e.target === messageSentOverlay) closeMessageSentModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !messageSentOverlay.classList.contains("hidden")) {
+      closeMessageSentModal();
+    }
+  });
+}
+
 if (tributeForm) {
   tributeForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1039,7 +1067,8 @@ if (tributeForm) {
           loadTributes();
         }, 1800);
       } else {
-        setStatus("¡Gracias! Tu mensaje para Robert fue enviado con éxito.", "success");
+        setStatus("");
+        openMessageSentModal();
       }
     } catch (error) {
       setStatus("No pudimos enviar el recuerdo. Inténtalo de nuevo en unos segundos.", "error");
