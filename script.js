@@ -656,8 +656,9 @@ function mergeTributes(serverList, localList) {
 
   for (const item of [...serverList, ...localList]) {
     if (!item || !item.name) continue;
+    const itemName = String(item.name || "").trim();
     const msg = String(item.message || "");
-    if (msg.startsWith("[RSVP:")) continue;
+    if (msg.startsWith("[RSVP:") || itemName === "__WA_SYNC__" || msg.startsWith("[WA_SYNC]")) continue;
     const key = tributeFingerprint(item);
     if (seen.has(key)) continue;
     seen.add(key);

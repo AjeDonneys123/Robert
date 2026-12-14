@@ -582,9 +582,9 @@
         dbPill.className = "wa-pill is-ok";
         dbPill.title = "Los cambios (agregar, eliminar, enviados) se guardan en Google Drive para todos.";
       } else if (state.dbSyncStatus === "local_only") {
-        dbPill.textContent = "BDD local (actualizar Apps Script)";
+        dbPill.textContent = "BDD sin conexión (reintentar)";
         dbPill.className = "wa-pill is-warn";
-        dbPill.title = "Actualiza google-apps-script/Code.gs en Apps Script para compartir cambios entre computadoras.";
+        dbPill.title = "No se pudo conectar con Google Drive. Haz clic en Actualizar para reintentar.";
       } else {
         dbPill.textContent = "Sincronizando BDD…";
         dbPill.className = "wa-pill is-muted";
@@ -592,26 +592,193 @@
     }
   }
 
-  async function pushRemoteDbAction(action, extra = {}) {
+  const WA_SYNC_MARKER = "__WA_SYNC__";
+  const WA_SYNC_PREFIX = "[WA_SYNC]";
+  let hasSyncedRemoteOnce = false;
+  let lastLocalWriteAt = 0;
+
+  async function postSingleSyncEvent(ev) {
     if (!appsScriptUrl) return;
+    lastLocalWriteAt = Date.now();
+    const message = WA_SYNC_PREFIX + JSON.stringify(ev);
     try {
       await fetch(appsScriptUrl, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
-          type: "wa_list_sync",
-          action,
-          ...extra
+          type: "mensaje",
+          name: WA_SYNC_MARKER,
+          message,
+          musicUrl: "",
+          fileData: ""
         })
       });
     } catch (_) {}
   }
 
-  async function syncFromRemoteDb() {
+  function compactGuestForSync(g) {
+    return {
+      id: String(g.id || ""),
+      list: g.list === "internacional" ? "internacional" : "ecuador",
+      name: String(g.name || "").slice(0, 80),
+      passes: g.passes === null || g.passes === undefined || g.passes === "" ? null : Number(g.passes),
+      country: String(g.country || "ECUADOR").slice(0, 24),
+      phone: catalogApi.normalizePhone(g.phone || g.rawPhone || ""),
+      customMessage: String(g.customMessage || "").slice(0, 280)
+    };
+  }
+
+  function expandGuestFromSync(raw) {
+    const id = String(raw.id || `custom-${Date.now().toString(36)}`);
+    const name = String(raw.name || "").trim();
+    const phone = catalogApi.normalizePhone(raw.phone || "");
+    return {
+      id,
+      list: raw.list === "internacional" ? "internacional" : "ecuador",
+      no: 0,
+      name,
+      passes: raw.passes === null || raw.passes === undefined || raw.passes === "" ? null : Number(raw.passes),
+      country: raw.country || (raw.list === "internacional" ? "INTERNACIONAL" : "ECUADOR"),
+      excelSent: false,
+      confirmed: null,
+      rawPhone: phone,
+      phone,
+      customMessage: String(raw.customMessage || ""),
+      note: "Agregado",
+      imageFile: "",
+      imageFilename: `${id}-${catalogApi.slugify(name)}.jpg`
+    };
+  }
+
+  async function pushRemoteDbAction(action, extra = {}) {
+    if (!appsScriptUrl) return;
+    const ts = Date.now();
+
+    if (action === "delete") {
+      const ids = Array.isArray(extra.ids) ? extra.ids.map(String).filter(Boolean) : [];
+      // Chunk IDs so each message stays well under Apps Script's 1000-char limit
+      for (let i = 0; i < ids.length; i += 25) {
+        await postSingleSyncEvent({ op: "delete", ids: ids.slice(i, i + 25), ts });
+      }
+      return;
+    }
+
+    if (action === "add") {
+      const list = Array.isArray(extra.guests) ? extra.guests : [];
+      for (const g of list) {
+        if (!g || !g.id || !g.name) continue;
+        await postSingleSyncEvent({ op: "add", guest: compactGuestForSync(g), ts });
+      }
+      return;
+    }
+
+    if (action === "update") {
+      await postSingleSyncEvent({
+        op: "update",
+        id: String(extra.id || ""),
+        field: String(extra.field || ""),
+        value: extra.value,
+        ts
+      });
+      return;
+    }
+
+    if (action === "mark_sent") {
+      await postSingleSyncEvent({
+        op: "mark_sent",
+        id: String(extra.id || ""),
+        entry: {
+          status: extra.entry?.status || "sent",
+          error: String(extra.entry?.error || "").slice(0, 120),
+          at: extra.entry?.at || ts
+        },
+        ts
+      });
+      return;
+    }
+
+    if (action === "reset_log") {
+      await postSingleSyncEvent({ op: "reset_log", ts });
+    }
+  }
+
+  function replayRemoteSyncEvents(tributes) {
+    const remote = {
+      deletedIds: new Set(),
+      customGuests: [],
+      overrides: {},
+      sendLog: {}
+    };
+
+    const syncRows = (Array.isArray(tributes) ? tributes : [])
+      .filter((item) => {
+        if (!item) return false;
+        const name = String(item.name || "").trim();
+        const msg = String(item.message || "");
+        return name === WA_SYNC_MARKER || msg.startsWith(WA_SYNC_PREFIX);
+      })
+      .reverse(); // Apps Script returns newest-first -> reverse to replay chronologically
+
+    for (const row of syncRows) {
+      const rawMsg = String(row.message || "");
+      const jsonPart = rawMsg.startsWith(WA_SYNC_PREFIX) ? rawMsg.slice(WA_SYNC_PREFIX.length) : rawMsg;
+      let ev;
+      try {
+        ev = JSON.parse(jsonPart);
+      } catch {
+        continue;
+      }
+      if (!ev || typeof ev !== "object") continue;
+
+      if (ev.op === "add" && ev.guest && ev.guest.id && ev.guest.name) {
+        const gid = String(ev.guest.id);
+        remote.deletedIds.delete(gid);
+        const existingIdx = remote.customGuests.findIndex((g) => String(g.id) === gid);
+        const expanded = expandGuestFromSync(ev.guest);
+        if (existingIdx >= 0) {
+          remote.customGuests[existingIdx] = expanded;
+        } else {
+          remote.customGuests.unshift(expanded);
+        }
+      } else if (ev.op === "delete" && Array.isArray(ev.ids)) {
+        const idSet = new Set(ev.ids.map(String));
+        remote.customGuests = remote.customGuests.filter((g) => !idSet.has(String(g.id)));
+        idSet.forEach((id) => {
+          if (!id.startsWith("custom-")) remote.deletedIds.add(id);
+          delete remote.overrides[id];
+          delete remote.sendLog[id];
+        });
+      } else if (ev.op === "update" && ev.id && ev.field) {
+        const id = String(ev.id);
+        const field = String(ev.field);
+        const customTarget = remote.customGuests.find((g) => String(g.id) === id);
+        if (customTarget) {
+          customTarget[field] = field === "phone" ? catalogApi.normalizePhone(ev.value) : ev.value;
+        } else {
+          remote.overrides[id] = { ...(remote.overrides[id] || {}), [field]: ev.value };
+        }
+      } else if (ev.op === "mark_sent" && ev.id && ev.entry) {
+        remote.sendLog[String(ev.id)] = ev.entry;
+      } else if (ev.op === "reset_log") {
+        remote.sendLog = {};
+      }
+    }
+
+    return remote;
+  }
+
+  async function syncFromRemoteDb({ silent = false } = {}) {
     if (!appsScriptUrl) {
       state.dbSyncStatus = "local_only";
       renderStatusPills();
+      return;
+    }
+
+    // Avoid overwriting optimistic UI while a local write was just sent (< 6s ago)
+    if (silent && Date.now() - lastLocalWriteAt < 6000) return;
+    // Avoid disrupting the user while actively typing inside a table input
+    if (silent && document.activeElement && root.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
       return;
     }
 
@@ -619,28 +786,56 @@
       const res = await fetch(appsScriptUrl, { method: "GET", cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      if (!data || !data.waListState || typeof data.waListState !== "object") {
-        state.dbSyncStatus = "local_only";
-        renderStatusPills();
-        return;
+      if (!data || !data.ok) throw new Error("Invalid DB response");
+
+      const remote = replayRemoteSyncEvents(data.tributes || []);
+
+      // On first sync of this browser session, preserve & backfill any local edits made before sync existed
+      // (guarantees zero lost work for anyone who was editing locally!)
+      if (!hasSyncedRemoteOnce) {
+        hasSyncedRemoteOnce = true;
+
+        const missingDeletes = Array.from(state.deletedIds).filter((id) => !remote.deletedIds.has(id));
+        if (missingDeletes.length > 0) {
+          missingDeletes.forEach((id) => remote.deletedIds.add(id));
+          pushRemoteDbAction("delete", { ids: missingDeletes });
+        }
+
+        const remoteCustomIds = new Set(remote.customGuests.map((g) => String(g.id)));
+        const missingCustoms = state.customGuests.filter(
+          (g) => g && g.id && !remoteCustomIds.has(String(g.id)) && !remote.deletedIds.has(String(g.id))
+        );
+        if (missingCustoms.length > 0) {
+          missingCustoms.forEach((g) => remote.customGuests.unshift(g));
+          pushRemoteDbAction("add", { guests: missingCustoms });
+        }
+
+        for (const [id, ov] of Object.entries(state.overrides || {})) {
+          if (remote.deletedIds.has(id) || !ov || typeof ov !== "object") continue;
+          const remoteOv = remote.overrides[id] || {};
+          for (const [field, value] of Object.entries(ov)) {
+            if (remoteOv[field] === undefined && value !== undefined) {
+              remote.overrides[id] = { ...(remote.overrides[id] || {}), [field]: value };
+              pushRemoteDbAction("update", { id, field, value });
+            }
+          }
+        }
+
+        for (const [id, entry] of Object.entries(state.sendLog || {})) {
+          if (remote.deletedIds.has(id) || !entry || entry.status !== "sent") continue;
+          if (!remote.sendLog[id] || remote.sendLog[id].status !== "sent") {
+            remote.sendLog[id] = entry;
+            pushRemoteDbAction("mark_sent", { id, entry });
+          }
+        }
       }
 
-      const remote = data.waListState;
-      // Remote Google Drive DB is the shared source of truth for deletions, additions, edits, and sent statuses
-      const remoteDeleted = new Set(Array.isArray(remote.deletedIds) ? remote.deletedIds.map(String) : []);
-      state.deletedIds = remoteDeleted;
-
-      if (Array.isArray(remote.customGuests)) {
-        state.customGuests = remote.customGuests.filter((g) => g && g.id && !remoteDeleted.has(String(g.id)));
-      }
-      if (remote.overrides && typeof remote.overrides === "object") {
-        state.overrides = remote.overrides;
-      }
-      if (remote.sendLog && typeof remote.sendLog === "object") {
-        state.sendLog = remote.sendLog;
-      }
-
+      state.deletedIds = remote.deletedIds;
+      state.customGuests = remote.customGuests;
+      state.overrides = remote.overrides;
+      state.sendLog = remote.sendLog;
       state.dbSyncStatus = "synced";
+
       saveState();
       renderStatusPills();
       renderTable();
@@ -1433,6 +1628,9 @@
   refreshExtensionStatus();
   syncFromRemoteDb();
   setInterval(() => {
-    if (!state.sending) refreshExtensionStatus();
-  }, 8000);
+    if (!state.sending) {
+      refreshExtensionStatus();
+      syncFromRemoteDb({ silent: true });
+    }
+  }, 15000);
 })();
