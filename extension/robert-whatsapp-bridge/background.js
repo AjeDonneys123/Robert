@@ -271,7 +271,15 @@ async function runWhatsAppSendInMainWorld(params) {
     const imgs = document.querySelectorAll('img[src^="blob:"]');
     for (const img of imgs) {
       if (!isVisible(img)) continue;
-      if (img.closest("#side") || img.closest("[data-id]")) continue;
+      if (
+        img.closest("#side") ||
+        img.closest("[data-id]") ||
+        img.closest('[role="row"]') ||
+        img.closest(".message-out") ||
+        img.closest(".message-in")
+      ) {
+        continue;
+      }
       const r = img.getBoundingClientRect();
       if (r.width >= 100 && r.height >= 100) return img;
     }
@@ -815,25 +823,36 @@ async function runWhatsAppSendInMainWorld(params) {
 
       const closeStart = Date.now();
       let closed = false;
-      while (Date.now() - closeStart < 7500) {
-        if (!findMediaPreviewSendButton() && !findMediaPreviewBlobImage()) {
+      let retryClicks = 0;
+      while (Date.now() - closeStart < 9000) {
+        const currentSendBtn = findMediaPreviewSendButton();
+        const captionStillVisible = Boolean(captionBox && isVisible(captionBox));
+        if (!currentSendBtn && !captionStillVisible) {
           closed = true;
           break;
         }
-        if (Date.now() - closeStart > 1800 && captionBox) {
-          captionBox.focus();
-          captionBox.dispatchEvent(
-            new KeyboardEvent("keydown", {
-              key: "Enter",
-              code: "Enter",
-              keyCode: 13,
-              which: 13,
-              bubbles: true,
-              cancelable: true
-            })
-          );
+        const elapsed = Date.now() - closeStart;
+        if (elapsed > 1500 && retryClicks < 2) {
+          retryClicks++;
+          if (currentSendBtn) {
+            dispatchClick(currentSendBtn);
+          } else if (captionBox && isVisible(captionBox)) {
+            captionBox.focus();
+            captionBox.dispatchEvent(
+              new KeyboardEvent("keydown", {
+                key: "Enter",
+                code: "Enter",
+                keyCode: 13,
+                which: 13,
+                bubbles: true,
+                cancelable: true
+              })
+            );
+          }
+          await sleepLocal(1200);
+          continue;
         }
-        await sleepLocal(350);
+        await sleepLocal(300);
       }
 
       if (!closed) {
